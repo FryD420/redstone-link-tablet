@@ -114,6 +114,11 @@ public class TabletBlockEntity extends BlockEntity {
     /** Twitch Chat channel (1.11.0); "" = unset. */
     private String twitchChannel = "";
 
+    /** Addon data pouches (1.14.0, API v2): program key → opaque NBT.
+     * Item↔block round-trip like signals; the OS stores and syncs it and
+     * never looks inside or prunes it. Values are always private copies. */
+    private java.util.Map<String, CompoundTag> addonData = java.util.Map.of();
+
     /** Paint canvas (1.11.0 "paint on walls"), this member's own
      * COLS×ROWS slice — merged walls stitch member slices at edit/
      * render time (see {@link com.modpack.linktablet.PaintCanvas});
@@ -595,6 +600,35 @@ public class TabletBlockEntity extends BlockEntity {
         }
     }
 
+    // ---- Addon data pouches (1.14.0, API v2) ---------------------------
+
+    /** A COPY of one program's pouch; empty compound when unset. */
+    public CompoundTag getAddonData(String programKey) {
+        CompoundTag data = addonData.get(programKey);
+        return data == null ? new CompoundTag() : data.copy();
+    }
+
+    /** Unmodifiable view of every pouch (toItemStack / diagnostics). */
+    public java.util.Map<String, CompoundTag> addonDataView() {
+        return java.util.Collections.unmodifiableMap(addonData);
+    }
+
+    /** Replaces one program's pouch (null/empty = remove). Persists and
+     * syncs to tracking clients via the explicit-packet path so faces
+     * can read it client-side. */
+    public void setAddonData(String programKey, @Nullable CompoundTag data) {
+        java.util.Map<String, CompoundTag> next = new java.util.HashMap<>(addonData);
+        if (data == null || data.isEmpty()) {
+            if (next.remove(programKey) == null) return;
+        } else {
+            CompoundTag copy = data.copy();
+            if (copy.equals(next.put(programKey, copy))) return;
+        }
+        this.addonData = java.util.Map.copyOf(next);
+        setChanged();
+        syncToTracking();
+    }
+
     // ---- Paint canvas (1.11.0) -----------------------------------------
 
     /** This member's own COLS×ROWS slice; renderer-read-only, callers
@@ -650,6 +684,10 @@ public class TabletBlockEntity extends BlockEntity {
         setGauges(stack.getOrDefault(ModDataComponents.TABLET_GAUGES.get(), List.of()));
         setMonitorProbes(stack.getOrDefault(ModDataComponents.MONITOR_PROBE.get(), List.of()));
         setTwitchChannel(stack.getOrDefault(ModDataComponents.TWITCH_CHANNEL.get(), ""));
+        java.util.Map<String, CompoundTag> pouches = new java.util.HashMap<>();
+        stack.getOrDefault(ModDataComponents.ADDON_DATA.get(), java.util.Map.<String, CompoundTag>of())
+                .forEach((key, data) -> pouches.put(key, data.copy()));
+        this.addonData = java.util.Map.copyOf(pouches);
         byte[] canvas = stack.get(ModDataComponents.PAINT_CANVAS.get());
         setPaintCanvas(canvas != null && canvas.length == com.modpack.linktablet.PaintCanvas.CELLS
                 ? canvas : com.modpack.linktablet.PaintCanvas.blank());
@@ -689,6 +727,11 @@ public class TabletBlockEntity extends BlockEntity {
         }
         if (!twitchChannel.isEmpty()) {
             stack.set(ModDataComponents.TWITCH_CHANNEL.get(), twitchChannel);
+        }
+        if (!addonData.isEmpty()) {
+            java.util.Map<String, CompoundTag> pouches = new java.util.HashMap<>();
+            addonData.forEach((key, data) -> pouches.put(key, data.copy()));
+            stack.set(ModDataComponents.ADDON_DATA.get(), java.util.Map.copyOf(pouches));
         }
         if (!com.modpack.linktablet.PaintCanvas.isBlank(paintCanvas)) {
             stack.set(ModDataComponents.PAINT_CANVAS.get(), paintCanvas);
@@ -1078,6 +1121,13 @@ public class TabletBlockEntity extends BlockEntity {
             tag.putByte("surface_w", surfaceW);
             tag.putByte("surface_h", surfaceH);
         }
+        // Addon data pouches (1.14.0, API v2): compound of compounds keyed
+        // by program key; absent when empty; unknown keys always kept
+        if (!addonData.isEmpty()) {
+            CompoundTag pouches = new CompoundTag();
+            addonData.forEach((key, data) -> pouches.put(key, data.copy()));
+            tag.put("addon_data", pouches);
+        }
     }
 
     @Override
@@ -1127,6 +1177,18 @@ public class TabletBlockEntity extends BlockEntity {
                     java.util.Arrays.stream(tag.getIntArray("home_apps")).boxed().toList());
         } else {
             this.homeApps = com.modpack.linktablet.Programs.DEFAULT_HOME;
+        }
+        if (tag.contains("addon_data", Tag.TAG_COMPOUND)) {
+            CompoundTag pouches = tag.getCompound("addon_data");
+            java.util.Map<String, CompoundTag> loaded = new java.util.HashMap<>();
+            for (String key : pouches.getAllKeys()) {
+                if (pouches.contains(key, Tag.TAG_COMPOUND)) {
+                    loaded.put(key, pouches.getCompound(key).copy());
+                }
+            }
+            this.addonData = java.util.Map.copyOf(loaded);
+        } else {
+            this.addonData = java.util.Map.of();
         }
         this.mountPitch = tag.getFloat("mount_pitch");
         this.mountYaw = tag.getFloat("mount_yaw");
