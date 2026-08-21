@@ -32,4 +32,16 @@ public interface ProgramHost {
      * {@link TabletProgramClient#createOverlay overlay content}.
      */
     void togglePin();
+
+    /**
+     * WHICH tablet this program is running on (API v2, 1.14.0) — send it
+     * to your server side and resolve it with
+     * {@link com.modpack.linktablet.api.TabletAddonData#resolve}. The OS
+     * always supplies a value; the default exists only to honor the
+     * append-only contract. Live like the rest of the host: a pinned
+     * overlay whose tablet moved slots reports the current slot.
+     */
+    default com.modpack.linktablet.api.TabletRef tablet() {
+        return null;
+    }
 }
