@@ -608,11 +608,6 @@ public class TabletBlockEntity extends BlockEntity {
         return data == null ? new CompoundTag() : data.copy();
     }
 
-    /** Unmodifiable view of every pouch (toItemStack / diagnostics). */
-    public java.util.Map<String, CompoundTag> addonDataView() {
-        return java.util.Collections.unmodifiableMap(addonData);
-    }
-
     /** Replaces one program's pouch (null/empty = remove). Persists and
      * syncs to tracking clients via the explicit-packet path so faces
      * can read it client-side. */
