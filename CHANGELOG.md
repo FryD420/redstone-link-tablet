@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.14.0 — (unreleased)
+
+### Added
+- Addon API v2 (`API_VERSION` 2): addon programs can now learn which
+  tablet they run on (`ProgramHost.tablet()` → `TabletRef`, with a
+  stream codec for their own packets) and keep per-tablet state in an
+  **addon data pouch** — an opaque NBT compound per program that the
+  tablet stores on the item and the block, carries across placing and
+  picking up, syncs to clients for kiosk faces, and never prunes
+  (`TabletAddonData` / `TabletHandle`, including the screen-lock rule
+  via `canConfigure`). Built for the first external addon, Link
+  Tablet: Crafting Grid (a Refined Storage grid app).
+- The dev-only Dice example persists its last roll per tablet through
+  the pouch — the worked example for API v2.
+
+### Compatibility
+- New data component `linktablet:addon_data` — a registry-sync change:
+  **1.14.0 pairs only with 1.14.0** (server and clients update
+  together). Wire registrar unchanged ("24"); worlds and tablets from
+  1.13.0 load untouched.
+
 ## 1.13.0 — 2026-08-17
 
 ### Added

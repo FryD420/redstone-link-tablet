@@ -22,8 +22,11 @@ package com.modpack.linktablet.api;
  */
 public final class LinkTabletApi {
 
-    /** Grows by one with every published addition to the api package. */
-    public static final int API_VERSION = 1;
+    /** Grows by one with every published addition to the api package.
+     * 1 = 1.10.0 (programs, clients, overlay, kiosk face);
+     * 2 = 1.14.0 ({@link TabletRef}, {@code ProgramHost.tablet()},
+     * {@link TabletAddonData} / {@link TabletHandle} pouches). */
+    public static final int API_VERSION = 2;
 
     private LinkTabletApi() {
     }
