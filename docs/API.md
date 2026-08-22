@@ -160,9 +160,11 @@ You paint through a `TabletFaceContext`:
   **buffered** and flushed in the renderer's mandatory pass order, so
   paint in whatever order reads best; you cannot corrupt the render
   batch from here. Within each kind, later calls draw on top.
-- `theme()`, `backlit()`, `partialTick()` for style and animation;
-  `blockEntity()` if you want per-tablet face state — hang your own
-  NeoForge data attachments on it.
+- `theme()`, `backlit()`, `partialTick()` for style and animation.
+  Addons wanting per-tablet face state read it from the tablet's
+  pouch — see *Per-tablet state* below
+  (`TabletAddonData.read(ctx.blockEntity(), key)`); data attachments
+  on the block entity do NOT survive pickup/placement.
 
 Tapping the glass on your app's face opens your screen; tapping the
 bezel ring goes Home. You don't implement either — it's OS behavior.
@@ -178,13 +180,17 @@ in an inventory slot, or placed at a block position) with a
 
 ```java
 // client — in your screen
-PacketDistributor.sendToServer(new MyPayload(host.tablet(), ...));
+TabletRef ref = host.tablet();
+if (ref != null) PacketDistributor.sendToServer(new MyPayload(ref, ...));
 
 // server — in your payload handler
 TabletAddonData.resolve(serverPlayer, payload.ref()).ifPresent(tablet -> {
     // tablet.blockEntity() / tablet.stack(), tablet.canConfigure(player), pouch below
 });
 ```
+
+`tablet()` is nullable only for hosts that predate API v2 — the OS
+always supplies one.
 
 `resolve` applies the OS's own reachability rules (loaded, within
 interaction distance, is a tablet, merged wall → controller) and returns
@@ -233,7 +239,7 @@ session" is safe.
 `com.modpack.linktablet.api` is **append-only**: interfaces only ever
 grow (new methods arrive with default implementations); existing
 signatures never change or vanish. `LinkTabletApi.API_VERSION` (an
-`int`, currently `2` — see LinkTabletApi for what each version added)
+`int`, currently `2` — see `LinkTabletApi` for what each version added)
 bumps once per release that grows the surface —
 assert a minimum at runtime if you depend on later additions.
 Anything outside `api/` is internal and may change without notice —

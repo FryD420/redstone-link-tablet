@@ -26,7 +26,9 @@ at the repo root (auto-loaded every Claude session).
   BE, breaking the copy invariant the pouch design depends on. Not a
   regression, a correction; nothing downstream referenced it.
 - **Where it lives**: branch `addon-api-v2`, commits `1456a3d..HEAD`
-  (spec/plan through the Dice regression, 7 commits). `mod_version`
+  (spec/plan through the roadmap commit — HEAD — 8 commits; commit
+  count as of this note, the final-review fix commit(s) come after).
+  `mod_version`
   1.14.0. Registrar untouched at "24" (no new block/item registration),
   but there IS a new `DataComponentType` (`addon_data`) — that makes
   1.14.0 a **hard pair**: it only works with 1.14.0, unlike the
@@ -51,6 +53,8 @@ at the repo root (auto-loaded every Claude session).
 
   ```
   API v2 dev pass — Link Tablet 1.14.0 (example on: -Dlinktablet.example=true)
+  [ ] 0. ./gradlew runServer -Dlinktablet.example=true boots to "Done (" clean (the example's
+         payload + pouch code loading on a dedicated server).
   [ ] 1. Fresh tablet → App Store → Get Dice → Home tile present.
   [ ] 2. Held tablet: open Dice, click the die 3×; /data get entity @s SelectedItem
          → components include linktablet:addon_data {"linktablet_example:dice": {roll: N}}
@@ -58,11 +62,14 @@ at the repo root (auto-loaded every Claude session).
   [ ] 3. Off-hand tablet: same, value lands on THAT stack.
   [ ] 4. Pin Dice overlay from a tablet in slot 5; click the overlay die; move the tablet
          to slot 7 (no re-pin); click again → the slot-7 stack's pouch updates.
-  [ ] 5. Place the tablet on a wall, kiosk on Dice: face shows the pouch's roll (the same
-         N as in 2). Roll from the wall GUI → face updates for a second player / after F3+A.
-  [ ] 6. Pick up → place again → face still shows N. Save & quit → reload → still N.
-  [ ] 7. Merged 2×2 wall: roll from any member's GUI → every member face shows the roll
-         (pouch on the controller). Split the wall → the controller's item carries it.
+  [ ] 5. Place the tablet on a wall, kiosk on Dice: face shows N (the pouch's roll, same as
+         in 2); a fresh/unwritten tablet shows the blank "—" face instead. Roll from the wall
+         GUI → face updates for a second player / after F3+A.
+  [ ] 6. Pick up → place again → face still shows N (or the blank "—" face if never rolled).
+         Save & quit → reload → still the same.
+  [ ] 7. Merged 2×2 wall: roll from any member's GUI → every member face shows N (pouch on
+         the controller); an unrolled wall shows the blank "—" face on every member. Split
+         the wall → the controller's item carries it.
   [ ] 8. Unknown-key survival: /give @s linktablet:tablet[linktablet:addon_data={"foo:bar":{x:1}}]
          → place, pick up, /data get → "foo:bar" still present and untouched.
   [ ] 9. Lock a wall tablet (padlock): rolling still works (use, not config).

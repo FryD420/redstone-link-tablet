@@ -198,7 +198,8 @@ apps→signals rename (2026-07-27) covered code, wire ids (registrar
   twin of `ModNetworking.SignalTarget`) + `ProgramHost.tablet()`, and
   the addon data POUCH: component `addon_data` / BE NBT `"addon_data"`
   (`Map<String programKey, CompoundTag>`, frozen disk form, absent =
-  empty, unknown keys NEVER pruned), round-tripped in
+  empty, unknown KEYS never pruned (malformed non-compound values are
+  dropped on load)), round-tripped in
   `loadFromItem`/`toItemStack` like `twitch_channel`, synced via the
   normal update tag. `TabletAddonData.resolve` is a thin wrapper over
   `ModNetworking.addonHandle`, which reuses the ONE SignalTarget
