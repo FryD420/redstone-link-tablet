@@ -43,6 +43,7 @@ public class LinkTabletMod {
         if (!net.neoforged.fml.loading.FMLEnvironment.production
                 && Boolean.getBoolean("linktablet.example")) {
             modEventBus.addListener(com.modpack.linktablet.example.ExampleAddon::registerPrograms);
+            modEventBus.addListener(com.modpack.linktablet.example.ExampleAddon::registerPayloads);
             if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
                 modEventBus.addListener(com.modpack.linktablet.example.ExampleAddon::registerClients);
             }

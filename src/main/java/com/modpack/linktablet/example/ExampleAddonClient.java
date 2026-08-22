@@ -1,5 +1,7 @@
 package com.modpack.linktablet.example;
 
+import com.modpack.linktablet.api.TabletAddonData;
+import com.modpack.linktablet.api.TabletRef;
 import com.modpack.linktablet.api.client.OverlayContent;
 import com.modpack.linktablet.api.client.ProgramHost;
 import com.modpack.linktablet.api.client.RegisterTabletProgramClientsEvent;
@@ -22,8 +24,15 @@ final class ExampleAddonClient {
     /** Session-wide last roll (the CalcEngine idiom: client-static). */
     static int lastRoll = 6;
 
-    static int roll() {
+    /** Rolls, remembers client-side, and tells the server which tablet
+     * rolled so the pouch keeps it. */
+    static int roll(ProgramHost host) {
         lastRoll = 1 + (int) (Math.random() * 6);
+        TabletRef ref = host.tablet();
+        if (ref != null) {
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+                    new ExampleAddon.RollPayload(ref, lastRoll));
+        }
         return lastRoll;
     }
 
@@ -36,7 +45,7 @@ final class ExampleAddonClient {
 
             @Override
             public OverlayContent createOverlay(ProgramHost host) {
-                return new DiceOverlay();
+                return new DiceOverlay(host);
             }
 
             @Override
@@ -59,7 +68,10 @@ final class ExampleAddonClient {
         float v = (ctx.height() - size) / 2f - 0.6f;
         ctx.fill(u, v, size, size, 0xFFF5F1E8);
         float pip = size / 5f;
-        for (int cell : PIPS[Math.max(0, Math.min(5, lastRoll - 1))]) {
+        int shown = TabletAddonData.read(ctx.blockEntity(), ExampleAddon.DICE.key())
+                .getInt(ExampleAddon.POUCH_ROLL);
+        if (shown < 1 || shown > 6) shown = lastRoll;
+        for (int cell : PIPS[Math.max(0, Math.min(5, shown - 1))]) {
             float cu = u + size * (0.5f + (cell % 3 - 1) * 0.27f) - pip / 2f;
             float cv = v + size * (0.5f + (cell / 3 - 1) * 0.27f) - pip / 2f;
             ctx.fill(cu, cv, pip, pip, 0xFF2A2A32);
@@ -70,6 +82,12 @@ final class ExampleAddonClient {
     // ---- Overlay body -------------------------------------------------
 
     private static final class DiceOverlay implements OverlayContent {
+        private final ProgramHost host;
+
+        DiceOverlay(ProgramHost host) {
+            this.host = host;
+        }
+
         @Override
         public int height(int rowWidth) {
             return 24;
@@ -90,7 +108,7 @@ final class ExampleAddonClient {
         @Override
         public boolean mouseClicked(double mouseX, double mouseY, int button, int x, int top,
                                     int rowWidth) {
-            roll();
+            roll(host);
             return true;
         }
     }
@@ -141,7 +159,7 @@ final class ExampleAddonClient {
             int top = panelTop();
             if (mouseY >= top + 34 && mouseY < top + 74
                     && mouseX >= width / 2.0 - 20 && mouseX < width / 2.0 + 20) {
-                roll();
+                roll(host);
                 return true;
             }
             if (mouseY >= top + 88 && mouseY < top + 98) {
