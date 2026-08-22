@@ -5,6 +5,7 @@ import com.modpack.linktablet.api.TabletRef;
 import com.modpack.linktablet.block.TabletBlockEntity;
 import com.modpack.linktablet.registry.ModDataComponents;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -26,6 +27,15 @@ final class AddonHandles {
             @Override
             public TabletRef ref() {
                 return ref;
+            }
+
+            @Override
+            public Component name() {
+                // Mirrors SignalView.Block#displayName() (the client's
+                // placed-tablet title rule) on the server side.
+                Component custom = controller.getCustomName();
+                return custom != null ? custom
+                        : Component.translatable("gui.linktablet.tablet.title");
             }
 
             @Override
@@ -64,6 +74,11 @@ final class AddonHandles {
             }
 
             @Override
+            public Component name() {
+                return stack.getHoverName();
+            }
+
+            @Override
             public CompoundTag get(String programKey) {
                 Map<String, CompoundTag> pouches = stack.get(ModDataComponents.ADDON_DATA.get());
                 CompoundTag data = pouches == null ? null : pouches.get(programKey);
@@ -75,9 +90,10 @@ final class AddonHandles {
                 Map<String, CompoundTag> next = new HashMap<>(
                         stack.getOrDefault(ModDataComponents.ADDON_DATA.get(), Map.of()));
                 if (data == null || data.isEmpty()) {
-                    next.remove(programKey);
+                    if (next.remove(programKey) == null) return;
                 } else {
-                    next.put(programKey, data.copy());
+                    CompoundTag copy = data.copy();
+                    if (copy.equals(next.put(programKey, copy))) return;
                 }
                 if (next.isEmpty()) {
                     stack.remove(ModDataComponents.ADDON_DATA.get());

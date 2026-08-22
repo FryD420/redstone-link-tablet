@@ -67,11 +67,17 @@ final class ExampleAddonClient {
         float u = (ctx.width() - size) / 2f;
         float v = (ctx.height() - size) / 2f - 0.6f;
         ctx.fill(u, v, size, size, 0xFFF5F1E8);
-        float pip = size / 5f;
         int shown = TabletAddonData.read(ctx.blockEntity(), ExampleAddon.DICE.key())
                 .getInt(ExampleAddon.POUCH_ROLL);
-        if (shown < 1 || shown > 6) shown = lastRoll;
-        for (int cell : PIPS[Math.max(0, Math.min(5, shown - 1))]) {
+        if (shown < 1 || shown > 6) {
+            // Unset (fresh/unwritten) tablet: a blank, centered "—" — the
+            // unrolled state must be visually distinct and independent of
+            // session memory, never a fall-back to lastRoll.
+            ctx.text("—", ctx.width() / 2f, v + size / 2f - 0.55f, 1.1f, theme.textMuted);
+            return;
+        }
+        float pip = size / 5f;
+        for (int cell : PIPS[shown - 1]) {
             float cu = u + size * (0.5f + (cell % 3 - 1) * 0.27f) - pip / 2f;
             float cv = v + size * (0.5f + (cell / 3 - 1) * 0.27f) - pip / 2f;
             ctx.fill(cu, cv, pip, pip, 0xFF2A2A32);

@@ -1,6 +1,7 @@
 package com.modpack.linktablet.api;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -20,6 +21,10 @@ public interface TabletHandle {
 
     /** The ref this handle was resolved from. */
     TabletRef ref();
+
+    /** The tablet's display name — its anvil name when it has one, else
+     * the generic tablet title. Use it for menu titles and labels. */
+    Component name();
 
     /** A COPY of this program's pouch; empty compound when unset. */
     CompoundTag get(String programKey);

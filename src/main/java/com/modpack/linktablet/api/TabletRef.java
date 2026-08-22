@@ -27,7 +27,12 @@ public record TabletRef(Kind kind, int slot, @Nullable BlockPos pos) {
     /** Where the tablet is. */
     public enum Kind { MAIN_HAND, OFF_HAND, SLOT, BLOCK }
 
-    /** {@link #slot()} value for the non-SLOT kinds. */
+    /** {@link #slot()} value for the non-SLOT kinds. For MAIN_HAND/
+     * OFF_HAND refs the inventory index is resolved server-side
+     * ({@code player.getInventory().selected} for MAIN_HAND,
+     * {@code Inventory.SLOT_OFFHAND} = 40 for OFF_HAND); addons that
+     * need an absolute index should normalize hand refs to
+     * {@link #slot(int)} at open time. */
     public static final int NO_SLOT = -1;
 
     public static TabletRef hand(InteractionHand hand) {
@@ -47,6 +52,9 @@ public record TabletRef(Kind kind, int slot, @Nullable BlockPos pos) {
         return kind == Kind.BLOCK;
     }
 
+    /** Decoding an out-of-range {@link Kind} ordinal throws (connection
+     * drop) — the standard enum-codec failure mode; addons putting refs
+     * on their own wire inherit it. */
     public static final StreamCodec<RegistryFriendlyByteBuf, TabletRef> STREAM_CODEC =
             StreamCodec.composite(
                     NeoForgeStreamCodecs.enumCodec(Kind.class), TabletRef::kind,

@@ -33,7 +33,8 @@ public final class TabletAddonData {
     }
 
     /** Client-safe read: a COPY of the pouch on a tablet stack; empty
-     * compound when unset or not a tablet. */
+     * compound when unset (the component is read off any stack that
+     * carries it). */
     public static CompoundTag read(ItemStack tablet, String programKey) {
         if (tablet == null || tablet.isEmpty()) return new CompoundTag();
         Map<String, CompoundTag> pouches = tablet.get(ModDataComponents.ADDON_DATA.get());

@@ -30,8 +30,11 @@ public interface TabletFaceContext {
 
     /**
      * The tablet's block entity (a merged surface reports its
-     * controller). Addons wanting per-tablet face state can hang their
-     * own NeoForge data attachments on it.
+     * controller). Addons wanting per-tablet face state read it from
+     * the tablet's pouch —
+     * {@link com.modpack.linktablet.api.TabletAddonData#read(BlockEntity, String)};
+     * data attachments on the block entity do NOT survive
+     * pickup/placement.
      */
     BlockEntity blockEntity();
 

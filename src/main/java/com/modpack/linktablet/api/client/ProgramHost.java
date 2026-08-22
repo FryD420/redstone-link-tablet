@@ -2,6 +2,7 @@ package com.modpack.linktablet.api.client;
 
 import com.modpack.linktablet.theme.ScreenTheme;
 import net.minecraft.network.chat.Component;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * The tablet an addon program is currently running on — handed to every
@@ -41,6 +42,7 @@ public interface ProgramHost {
      * append-only contract. Live like the rest of the host: a pinned
      * overlay whose tablet moved slots reports the current slot.
      */
+    @Nullable
     default com.modpack.linktablet.api.TabletRef tablet() {
         return null;
     }
