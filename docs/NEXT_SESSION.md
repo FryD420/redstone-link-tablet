@@ -3,7 +3,87 @@
 Project facts, build setup, gotchas, and the release process live in `CLAUDE.md`
 at the repo root (auto-loaded every Claude session).
 
-## ▶ START HERE next session (state as of 2026-08-17 end of day — 1.13.0 fully rolled out, queue EMPTY)
+## ▶ START HERE next session (state as of 2026-08-21 — API v2 built on branch addon-api-v2, dev pass owed)
+
+- **Addon API v2 CODE COMPLETE, on branch `addon-api-v2`, NOT merged**:
+  built in response to the first external addon starting up (see below).
+  What it is: `api/TabletRef` names *which* tablet an addon call is about
+  (held item, wall block, or a specific member of a merged wall) and
+  `ProgramHost.tablet()` hands it to program code; a new `addon_data`
+  pouch — a `linktablet:addon_data` data component mirrored into the
+  tablet block entity's NBT and carried through every item round-trip
+  (drop/pick-up/frame/place/break) — lets an addon stash its own small
+  bit of state (e.g. "last dice roll") keyed by the addon's own
+  namespaced key, with unknown keys surviving untouched (nobody's data
+  stomps anybody else's); `api/TabletAddonData` and `api/TabletHandle`
+  wrap that pouch behind one resolver so addon code never touches raw
+  NBT; `API_VERSION` bumped 1 → 2 with docs/CHANGELOG updated and the
+  in-repo Dice example converted to a regression test — it now persists
+  its last roll through the pouch instead of transient state, proving
+  the boundary end-to-end. **Plan deviation (controller ruling):**
+  `TabletBlockEntity.addonDataView()` was dropped mid-build — no
+  consumer needed a read-only view, and it leaked live tags out of the
+  BE, breaking the copy invariant the pouch design depends on. Not a
+  regression, a correction; nothing downstream referenced it.
+- **Where it lives**: branch `addon-api-v2`, commits `1456a3d..HEAD`
+  (spec/plan through the Dice regression, 7 commits). `mod_version`
+  1.14.0. Registrar untouched at "24" (no new block/item registration),
+  but there IS a new `DataComponentType` (`addon_data`) — that makes
+  1.14.0 a **hard pair**: it only works with 1.14.0, unlike the
+  registrar-only bumps that tolerate a version skew. Don't let a
+  1.13.0 client run against a 1.14.0-saved pouch or vice versa.
+- **`runServer` boot gate: PASS**, run this session (2026-08-21) —
+  dedicated server reached `Done (1.844s)! For help, type "help"` with
+  no linktablet-related `NoClassDefFoundError` / `ClassNotFoundException`
+  / dist-cleaner errors and no crash (the handful of `RuntimeDistCleaner`
+  lines logged were all `net/minecraft/client/multiplayer/ClientLevel`
+  triggered by OTHER mods' mixins scanning — Create's ponder/offroad and
+  Sable's renderer mixins — not linktablet; grep confirmed zero
+  linktablet hits in that noise). One benign warning: NeoForge's mod-
+  version-diff check logged `linktablet (version 1.13.0 -> 1.14.0)` because
+  the existing dev world was last saved under 1.13.0 — expected, not a
+  failure. Server process + the gradlew wrapper that spawned it were
+  both confirmed stopped after capture.
+- **OWED: the owner's dev-client pass**, example app ON
+  (`./gradlew runClient -Dlinktablet.example=true`, or a temporary
+  `systemProperty 'linktablet.example', 'true'` in the client run block,
+  reverted before commit). Checklist to run:
+
+  ```
+  API v2 dev pass — Link Tablet 1.14.0 (example on: -Dlinktablet.example=true)
+  [ ] 1. Fresh tablet → App Store → Get Dice → Home tile present.
+  [ ] 2. Held tablet: open Dice, click the die 3×; /data get entity @s SelectedItem
+         → components include linktablet:addon_data {"linktablet_example:dice": {roll: N}}
+         with N = the last roll shown.
+  [ ] 3. Off-hand tablet: same, value lands on THAT stack.
+  [ ] 4. Pin Dice overlay from a tablet in slot 5; click the overlay die; move the tablet
+         to slot 7 (no re-pin); click again → the slot-7 stack's pouch updates.
+  [ ] 5. Place the tablet on a wall, kiosk on Dice: face shows the pouch's roll (the same
+         N as in 2). Roll from the wall GUI → face updates for a second player / after F3+A.
+  [ ] 6. Pick up → place again → face still shows N. Save & quit → reload → still N.
+  [ ] 7. Merged 2×2 wall: roll from any member's GUI → every member face shows the roll
+         (pouch on the controller). Split the wall → the controller's item carries it.
+  [ ] 8. Unknown-key survival: /give @s linktablet:tablet[linktablet:addon_data={"foo:bar":{x:1}}]
+         → place, pick up, /data get → "foo:bar" still present and untouched.
+  [ ] 9. Lock a wall tablet (padlock): rolling still works (use, not config).
+  [ ] 10. 1.13.0 world/tablets load clean; a pre-existing Dice tile still opens.
+  [ ] 11. Remove the example flag → tablet boots clean, Dice tile gone, pouch survives
+          in /data get; flag back on → tile and the remembered roll return.
+  ```
+
+  Release (tag/merge/upload) waits for the owner's explicit "ship" —
+  standard release process, no exceptions for this branch.
+- **WHY this exists**: the first external addon jar against this API
+  is already underway — **"Link Tablet: Crafting Grid"**, in the
+  sibling repo `../linktablet-rsgrid-mod`, spec at
+  `docs/superpowers/specs/2026-08-21-crafting-grid-app-design.md` in
+  that repo. Its implementation plan is the next step right after this
+  dev pass clears — it's the reason `TabletRef`/`TabletAddonData` exist
+  at all (an addon that needs to know which physical tablet it's
+  running on, and needs somewhere durable to keep its own state,
+  couldn't do either against API v1).
+
+## Previous START HERE (state as of 2026-08-17 end of day — 1.13.0 fully rolled out, queue EMPTY)
 
 - **v1.13.0 CYCLE FULLY CLOSED 2026-08-17, all in one day**: dev pass
   ("throw blink is gone, everything else looks good"), tag + merge +
