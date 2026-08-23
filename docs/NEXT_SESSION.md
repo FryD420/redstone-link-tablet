@@ -46,35 +46,40 @@ at the repo root (auto-loaded every Claude session).
   the existing dev world was last saved under 1.13.0 — expected, not a
   failure. Server process + the gradlew wrapper that spawned it were
   both confirmed stopped after capture.
-- **OWED: the owner's dev-client pass**, example app ON
+- **DONE 2026-08-23 (~3:00–4:00 PM): the owner's dev-client pass, ALL 11 GREEN** (items 2,3,4,5,8 verified by screenshot — pouch rolls on main-hand/off-hand/slot-7 stacks, wall face 4 + blank "—" fresh face, foo:bar unknown-key survival; 6,7,9,10 confirmed verbally; 11 both halves with the flag state proven in clientRunVmArgs.txt each relaunch). Release still waits for the explicit "ship". Was: the owner's dev-client pass, example app ON
   (`./gradlew runClient -Dlinktablet.example=true`, or a temporary
   `systemProperty 'linktablet.example', 'true'` in the client run block,
   reverted before commit). Checklist to run:
 
   ```
   API v2 dev pass — Link Tablet 1.14.0 (example on: -Dlinktablet.example=true)
-  [ ] 0. ./gradlew runServer -Dlinktablet.example=true boots to "Done (" clean (the example's
-         payload + pouch code loading on a dedicated server).
-  [ ] 1. Fresh tablet → App Store → Get Dice → Home tile present.
-  [ ] 2. Held tablet: open Dice, click the die 3×; /data get entity @s SelectedItem
+  [x] 0. ./gradlew runServer -Dlinktablet.example=true boots to "Done (" clean (the example's
+         payload + pouch code loading on a dedicated server). PASSED FOR REAL 2026-08-23
+         (Done in 1.3s, zero linktablet errors; `linktablet.example=true` confirmed in
+         build/moddev/serverRunVmArgs.txt AND clientRunVmArgs.txt — i.e. inside the game JVM).
+         History: the 2026-08-21 "green" was hollow — the -D flag only reached the Gradle JVM
+         (no forwarding in the run blocks). Fixed by commit af778f8 (build.gradle forwards
+         `linktablet.example` into both run blocks).
+  [x] 1. Fresh tablet → App Store → Get Dice → Home tile present.
+  [x] 2. Held tablet: open Dice, click the die 3×; /data get entity @s SelectedItem
          → components include linktablet:addon_data {"linktablet_example:dice": {roll: N}}
          with N = the last roll shown.
-  [ ] 3. Off-hand tablet: same, value lands on THAT stack.
-  [ ] 4. Pin Dice overlay from a tablet in slot 5; click the overlay die; move the tablet
+  [x] 3. Off-hand tablet: same, value lands on THAT stack.
+  [x] 4. Pin Dice overlay from a tablet in slot 5; click the overlay die; move the tablet
          to slot 7 (no re-pin); click again → the slot-7 stack's pouch updates.
-  [ ] 5. Place the tablet on a wall, kiosk on Dice: face shows N (the pouch's roll, same as
+  [x] 5. Place the tablet on a wall, kiosk on Dice: face shows N (the pouch's roll, same as
          in 2); a fresh/unwritten tablet shows the blank "—" face instead. Roll from the wall
          GUI → face updates for a second player / after F3+A.
-  [ ] 6. Pick up → place again → face still shows N (or the blank "—" face if never rolled).
+  [x] 6. Pick up → place again → face still shows N (or the blank "—" face if never rolled).
          Save & quit → reload → still the same.
-  [ ] 7. Merged 2×2 wall: roll from any member's GUI → every member face shows N (pouch on
+  [x] 7. Merged 2×2 wall: roll from any member's GUI → every member face shows N (pouch on
          the controller); an unrolled wall shows the blank "—" face on every member. Split
          the wall → the controller's item carries it.
-  [ ] 8. Unknown-key survival: /give @s linktablet:tablet[linktablet:addon_data={"foo:bar":{x:1}}]
+  [x] 8. Unknown-key survival: /give @s linktablet:tablet[linktablet:addon_data={"foo:bar":{x:1}}]
          → place, pick up, /data get → "foo:bar" still present and untouched.
-  [ ] 9. Lock a wall tablet (padlock): rolling still works (use, not config).
-  [ ] 10. 1.13.0 world/tablets load clean; a pre-existing Dice tile still opens.
-  [ ] 11. Remove the example flag → tablet boots clean, Dice tile gone, pouch survives
+  [x] 9. Lock a wall tablet (padlock): rolling still works (use, not config).
+  [x] 10. 1.13.0 world/tablets load clean; a pre-existing Dice tile still opens.
+  [x] 11. Remove the example flag → tablet boots clean, Dice tile gone, pouch survives
           in /data get; flag back on → tile and the remembered roll return.
   ```
 
