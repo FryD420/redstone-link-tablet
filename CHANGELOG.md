@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.14.0 — (unreleased)
+## 1.14.0 — 2026-08-23
 
 ### Added
 - Addon API v2 (`API_VERSION` 2): addon programs can now learn which
