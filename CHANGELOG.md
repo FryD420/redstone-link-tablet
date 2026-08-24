@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.14.0 — 2026-08-23
+## 1.14.0 — 2026-08-24
 
 ### Added
 - Addon API v2 (`API_VERSION` 2): addon programs can now learn which
@@ -10,8 +10,9 @@
   tablet stores on the item and the block, carries across placing and
   picking up, syncs to clients for kiosk faces, and never prunes
   (`TabletAddonData` / `TabletHandle`, including the screen-lock rule
-  via `canConfigure`). Built for the first external addon, Link
-  Tablet: Crafting Grid (a Refined Storage grid app).
+  via `canConfigure`). Built for the first external addon,
+  **Link Tablet: Refined Storage** (a Refined Storage app pack whose
+  first app is a wireless crafting grid).
 - The dev-only Dice example persists its last roll per tablet through
   the pouch — the worked example for API v2.
 
