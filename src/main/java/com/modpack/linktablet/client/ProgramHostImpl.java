@@ -52,4 +52,16 @@ public record ProgramHostImpl(Supplier<SignalView> view, TabletProgram program)
             OverlayPin.pin(view.get(), program);
         }
     }
+
+    @Override
+    public com.modpack.linktablet.api.TabletRef tablet() {
+        SignalView v = view.get();
+        if (v instanceof SignalView.Hand hand) {
+            return com.modpack.linktablet.api.TabletRef.hand(hand.hand());
+        }
+        if (v instanceof SignalView.Slot slot) {
+            return com.modpack.linktablet.api.TabletRef.slot(slot.slot());
+        }
+        return com.modpack.linktablet.api.TabletRef.block(((SignalView.Block) v).pos());
+    }
 }

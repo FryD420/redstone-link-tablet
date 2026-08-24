@@ -176,9 +176,38 @@ public class ModNetworking {
         return stack.getItem() instanceof TabletItem ? stack : ItemStack.EMPTY;
     }
 
+    /**
+     * API v2 (1.14.0): the addon-facing handle on a tablet — the SAME
+     * resolution rules as {@link #resolve} (loaded, distance budget,
+     * tablet check, controller), exposed for
+     * {@link com.modpack.linktablet.api.TabletAddonData}. Never fork
+     * these rules into another class.
+     */
+    @Nullable
+    public static com.modpack.linktablet.api.TabletHandle addonHandle(
+            ServerPlayer player, com.modpack.linktablet.api.TabletRef ref) {
+        if (ref == null) return null;
+        if (ref.kind() == com.modpack.linktablet.api.TabletRef.Kind.BLOCK) {
+            BlockPos pos = ref.pos();
+            if (pos == null || !player.level().isLoaded(pos)) return null;
+            if (tabletDistSqr(player, pos) > MAX_BLOCK_DISTANCE_SQ) return null;
+            if (!(player.level().getBlockEntity(pos) instanceof TabletBlockEntity clicked)) return null;
+            TabletBlockEntity controller = clicked.resolveController();
+            if (controller == null) return null;
+            return AddonHandles.forBlock(ref, controller);
+        }
+        SignalTarget target = switch (ref.kind()) {
+            case MAIN_HAND -> SignalTarget.ofHand(InteractionHand.MAIN_HAND);
+            case OFF_HAND -> SignalTarget.ofHand(InteractionHand.OFF_HAND);
+            default -> SignalTarget.ofSlot(ref.slot());
+        };
+        ItemStack stack = resolveStack(player, target);
+        return stack.isEmpty() ? null : AddonHandles.forItem(ref, stack);
+    }
+
     /** Wrench in either hand — the screen lock's one permission token
      * (1.12.0). No ownership: anyone holding a wrench holds the key. */
-    private static boolean holdingWrench(Player player) {
+    static boolean holdingWrench(Player player) {
         return player.getMainHandItem().is(net.neoforged.neoforge.common.Tags.Items.TOOLS_WRENCH)
                 || player.getOffhandItem().is(net.neoforged.neoforge.common.Tags.Items.TOOLS_WRENCH);
     }

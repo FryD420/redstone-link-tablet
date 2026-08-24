@@ -3,20 +3,137 @@
 Project facts, build setup, gotchas, and the release process live in `CLAUDE.md`
 at the repo root (auto-loaded every Claude session).
 
-## ▶ START HERE next session (state as of 2026-08-17 — 1.13.0 RELEASED, uploads pending)
+## ▶ START HERE next session (state as of 2026-08-21 — API v2 built on branch addon-api-v2, dev pass owed)
 
-- **v1.13.0 DEV PASS PASSED + TAGGED 2026-08-17** — the user walked
-  both checklists in the dev client: tooltips all good; dropped-tablet
-  rows all good; the throw blink they confirmed live drove one
-  addition, the add-only `ItemTossEvent` fast path (instant
-  re-register on deliberate throws; re-test confirmed "throw blink is
-  gone"). Tagged v1.13.0, merged to main, pushed. REMAINING: user
-  uploads to both platforms (game 1.21.1, NeoForge, Java 21, Create
-  required) + updates the family server/pack (server side optional —
-  1.13.0 pairs with 1.12.x, but the dropped-tablet feature only works
-  once the SERVER has it) + Discord announcement (user posts).
-  Listing text: DESCRIPTION.md gained dropped/framed lines — paste the
-  refreshed listing at upload time.
+- **Addon API v2 CODE COMPLETE, on branch `addon-api-v2`, NOT merged**:
+  built in response to the first external addon starting up (see below).
+  What it is: `api/TabletRef` names *which* tablet an addon call is about
+  (held item, wall block, or a specific member of a merged wall) and
+  `ProgramHost.tablet()` hands it to program code; a new `addon_data`
+  pouch — a `linktablet:addon_data` data component mirrored into the
+  tablet block entity's NBT and carried through every item round-trip
+  (drop/pick-up/frame/place/break) — lets an addon stash its own small
+  bit of state (e.g. "last dice roll") keyed by the addon's own
+  namespaced key, with unknown keys surviving untouched (nobody's data
+  stomps anybody else's); `api/TabletAddonData` and `api/TabletHandle`
+  wrap that pouch behind one resolver so addon code never touches raw
+  NBT; `API_VERSION` bumped 1 → 2 with docs/CHANGELOG updated and the
+  in-repo Dice example converted to a regression test — it now persists
+  its last roll through the pouch instead of transient state, proving
+  the boundary end-to-end. **Plan deviation (controller ruling):**
+  `TabletBlockEntity.addonDataView()` was dropped mid-build — no
+  consumer needed a read-only view, and it leaked live tags out of the
+  BE, breaking the copy invariant the pouch design depends on. Not a
+  regression, a correction; nothing downstream referenced it.
+- **Where it lives**: branch `addon-api-v2`, commits `1456a3d..HEAD`
+  (spec/plan through the roadmap commit — HEAD — 8 commits; commit
+  count as of this note, the final-review fix commit(s) come after).
+  `mod_version`
+  1.14.0. Registrar untouched at "24" (no new block/item registration),
+  but there IS a new `DataComponentType` (`addon_data`) — that makes
+  1.14.0 a **hard pair**: it only works with 1.14.0, unlike the
+  registrar-only bumps that tolerate a version skew. Don't let a
+  1.13.0 client run against a 1.14.0-saved pouch or vice versa.
+- **`runServer` boot gate: PASS**, run this session (2026-08-21) —
+  dedicated server reached `Done (1.844s)! For help, type "help"` with
+  no linktablet-related `NoClassDefFoundError` / `ClassNotFoundException`
+  / dist-cleaner errors and no crash (the handful of `RuntimeDistCleaner`
+  lines logged were all `net/minecraft/client/multiplayer/ClientLevel`
+  triggered by OTHER mods' mixins scanning — Create's ponder/offroad and
+  Sable's renderer mixins — not linktablet; grep confirmed zero
+  linktablet hits in that noise). One benign warning: NeoForge's mod-
+  version-diff check logged `linktablet (version 1.13.0 -> 1.14.0)` because
+  the existing dev world was last saved under 1.13.0 — expected, not a
+  failure. Server process + the gradlew wrapper that spawned it were
+  both confirmed stopped after capture.
+- **DONE 2026-08-23 (~3:00–4:00 PM): the owner's dev-client pass, ALL 11 GREEN** (items 2,3,4,5,8 verified by screenshot — pouch rolls on main-hand/off-hand/slot-7 stacks, wall face 4 + blank "—" fresh face, foo:bar unknown-key survival; 6,7,9,10 confirmed verbally; 11 both halves with the flag state proven in clientRunVmArgs.txt each relaunch). Release still waits for the explicit "ship". Was: the owner's dev-client pass, example app ON
+  (`./gradlew runClient -Dlinktablet.example=true`, or a temporary
+  `systemProperty 'linktablet.example', 'true'` in the client run block,
+  reverted before commit). Checklist to run:
+
+  ```
+  API v2 dev pass — Link Tablet 1.14.0 (example on: -Dlinktablet.example=true)
+  [x] 0. ./gradlew runServer -Dlinktablet.example=true boots to "Done (" clean (the example's
+         payload + pouch code loading on a dedicated server). PASSED FOR REAL 2026-08-23
+         (Done in 1.3s, zero linktablet errors; `linktablet.example=true` confirmed in
+         build/moddev/serverRunVmArgs.txt AND clientRunVmArgs.txt — i.e. inside the game JVM).
+         History: the 2026-08-21 "green" was hollow — the -D flag only reached the Gradle JVM
+         (no forwarding in the run blocks). Fixed by commit af778f8 (build.gradle forwards
+         `linktablet.example` into both run blocks).
+  [x] 1. Fresh tablet → App Store → Get Dice → Home tile present.
+  [x] 2. Held tablet: open Dice, click the die 3×; /data get entity @s SelectedItem
+         → components include linktablet:addon_data {"linktablet_example:dice": {roll: N}}
+         with N = the last roll shown.
+  [x] 3. Off-hand tablet: same, value lands on THAT stack.
+  [x] 4. Pin Dice overlay from a tablet in slot 5; click the overlay die; move the tablet
+         to slot 7 (no re-pin); click again → the slot-7 stack's pouch updates.
+  [x] 5. Place the tablet on a wall, kiosk on Dice: face shows N (the pouch's roll, same as
+         in 2); a fresh/unwritten tablet shows the blank "—" face instead. Roll from the wall
+         GUI → face updates for a second player / after F3+A.
+  [x] 6. Pick up → place again → face still shows N (or the blank "—" face if never rolled).
+         Save & quit → reload → still the same.
+  [x] 7. Merged 2×2 wall: roll from any member's GUI → every member face shows N (pouch on
+         the controller); an unrolled wall shows the blank "—" face on every member. Split
+         the wall → the controller's item carries it.
+  [x] 8. Unknown-key survival: /give @s linktablet:tablet[linktablet:addon_data={"foo:bar":{x:1}}]
+         → place, pick up, /data get → "foo:bar" still present and untouched.
+  [x] 9. Lock a wall tablet (padlock): rolling still works (use, not config).
+  [x] 10. 1.13.0 world/tablets load clean; a pre-existing Dice tile still opens.
+  [x] 11. Remove the example flag → tablet boots clean, Dice tile gone, pouch survives
+          in /data get; flag back on → tile and the remembered roll return.
+  ```
+
+  Release (tag/merge/upload) waits for the owner's explicit "ship" —
+  standard release process, no exceptions for this branch.
+- **WHY this exists**: the first external addon jar against this API
+  is already underway — **"Link Tablet: Crafting Grid"**, in the
+  sibling repo `../linktablet-refined-storage`, spec at
+  `docs/superpowers/specs/2026-08-21-crafting-grid-app-design.md` in
+  that repo. Its implementation plan is the next step right after this
+  dev pass clears — it's the reason `TabletRef`/`TabletAddonData` exist
+  at all (an addon that needs to know which physical tablet it's
+  running on, and needs somewhere durable to keep its own state,
+  couldn't do either against API v1).
+
+## Previous START HERE (state as of 2026-08-17 end of day — 1.13.0 fully rolled out, queue EMPTY)
+
+- **v1.13.0 CYCLE FULLY CLOSED 2026-08-17, all in one day**: dev pass
+  ("throw blink is gone, everything else looks good"), tag + merge +
+  push, platform uploads, FAMILY SERVER updated, Discord announcement
+  posted — all user-confirmed same day. The session cleared the ENTIRE
+  queue: tooltips shipped, dropped-tablet transmission shipped (+ the
+  ItemTossEvent fast path added mid-dev-pass from the user's live
+  blink report), and mod-template pushed to the private
+  https://github.com/FryD420/mod-template backup. NO coding item
+  queued — reactive hotfix posture; only the carried tester rows
+  remain (two-account mural, dedicated-server lock,
+  follow-while-locked, 1.11.1's two server-only paint rows).
+- **Listing refresh DONE 2026-08-20**: DESCRIPTION.md gained the
+  1.11.1 paint-toolbox sentence (brush/fill/line/rect/eyedropper +
+  32-step undo) and a new "🔒 Lock it down" section after Paint
+  (padlock-in-GUI to lock, wrench to reconfigure/unlock, walls lock
+  whole and stay locked on split). Tooltips deliberately NOT
+  mentioned (user call — "standard"). Paste file delivered; user
+  pastes to both platforms. This clears the 2026-08-11 "listing nit
+  queue" below. No new images — nothing blocks on a main push.
+- **Addon-API interest (2026-08-17)**: the user asked how third
+  parties make App Store apps — docs/API.md is current (dep-pin
+  example bumped to 1.13.0, commit b5decc3; floor stays [1.10.0,),
+  API_VERSION still 1) and a Discord-ready explainer was delivered.
+  If someone starts an addon: they'd be the FIRST external jar against
+  the API (the in-repo Dice example proves the boundary but has never
+  shipped separately) — offer to sanity-check their registration code,
+  and expect possible API_VERSION-bump requests.
+- **Twitch listing experiment, tried and REVERTED same day**
+  (3bfc714 → b1582ff): a cozy twitch-singular badge + shields.io
+  LIVE/OFFLINE status pill (`img.shields.io/twitch/status/fryd42`) in
+  the header row — user changed their mind; don't re-suggest. The
+  mechanics are proven if ever wanted again (live player embeds are
+  impossible on both platforms — they strip iframes; the pill is the
+  ceiling). Also settled: paid Java mods violate the Mojang EULA
+  (commission work is the legit route; Bedrock Marketplace = partner-
+  gated rewrite, judged not worth it) — user was just curious, no
+  action.
 - **v1.13.0 — hover tooltips AND dropped-tablet transmission, CODE +
   BUILD DONE, dev-client pass and uploads still OUTSTANDING for BOTH**:
   the tooltip cycle's 1.12.1 was never released or uploaded, so the

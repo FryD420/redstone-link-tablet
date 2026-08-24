@@ -115,6 +115,18 @@ public class ModDataComponents {
                     .networkSynchronized(ByteBufCodecs.VAR_INT)
                     .build());
 
+    /** Addon data pouches (1.14.0, API v2): program key → opaque NBT an
+     * addon keeps per tablet. Absent = empty (never written empty); the
+     * OS never prunes unknown KEYS (malformed non-compound values are
+     * dropped on load) — an uninstalled addon's data waits for it. Disk
+     * form frozen. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<java.util.Map<String, net.minecraft.nbt.CompoundTag>>> ADDON_DATA =
+            DATA_COMPONENTS.register("addon_data", () -> DataComponentType.<java.util.Map<String, net.minecraft.nbt.CompoundTag>>builder()
+                    .persistent(Codec.unboundedMap(Codec.STRING, net.minecraft.nbt.CompoundTag.CODEC))
+                    .networkSynchronized(ByteBufCodecs.map(java.util.HashMap::new,
+                            ByteBufCodecs.STRING_UTF8, ByteBufCodecs.COMPOUND_TAG, 256))
+                    .build());
+
     public static void register(IEventBus bus) {
         DATA_COMPONENTS.register(bus);
     }

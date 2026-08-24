@@ -194,6 +194,21 @@ apps→signals rename (2026-07-27) covered code, wire ids (registrar
   `-Dlinktablet.example=true` (user decision: keep the dev store
   shelf clean; enable it whenever the api/ surface changes).
 
+- Addon API v2 (1.14.0): `api/TabletRef` (hand/slot/block — the public
+  twin of `ModNetworking.SignalTarget`) + `ProgramHost.tablet()`, and
+  the addon data POUCH: component `addon_data` / BE NBT `"addon_data"`
+  (`Map<String programKey, CompoundTag>`, frozen disk form, absent =
+  empty, unknown KEYS never pruned (malformed non-compound values are
+  dropped on load)), round-tripped in
+  `loadFromItem`/`toItemStack` like `twitch_channel`, synced via the
+  normal update tag. `TabletAddonData.resolve` is a thin wrapper over
+  `ModNetworking.addonHandle`, which reuses the ONE SignalTarget
+  resolver + `holdingWrench` (now package-private) — never fork those
+  rules. A new DataComponentType is a registry-sync change: 1.14.0
+  pairs only with 1.14.0 even though the registrar stays "24". The Dice
+  example's pouch-backed roll is the API v2 regression test
+  (`-Dlinktablet.example=true`).
+
 - Signal links (1.10.0): `Signal.linkId` is minted ONLY in
   handleUpsert's ensure-ids pass (clients always send 0; the server
   restores the stored id BEFORE `sanitized()` so self-link pruning

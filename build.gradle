@@ -26,10 +26,12 @@ neoForge {
         client {
             client()
             systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
+            systemProperty 'linktablet.example', System.getProperty('linktablet.example', 'false')
         }
         server {
             server()
             programArgument '--nogui'
+            systemProperty 'linktablet.example', System.getProperty('linktablet.example', 'false')
         }
     }
 

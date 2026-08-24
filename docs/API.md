@@ -25,7 +25,7 @@ repositories {
     maven { url = "https://api.modrinth.com/maven" }
 }
 dependencies {
-    implementation "maven.modrinth:redstone-link-tablet:1.10.0"
+    implementation "maven.modrinth:redstone-link-tablet:1.14.0"
 }
 ```
 
@@ -39,6 +39,9 @@ versionRange = "[1.10.0,)"
 ordering = "NONE"
 side = "BOTH"
 ```
+
+Use versionRange = "[1.14.0,)" if you need API v2 (per-tablet state or
+TabletRef); "[1.10.0,)" is enough for a pure screen/overlay/face app.
 
 **Your addon must be installed on both server and client.** Programs
 persist on tablets server-side; a server that doesn't know your app
@@ -157,12 +160,64 @@ You paint through a `TabletFaceContext`:
   **buffered** and flushed in the renderer's mandatory pass order, so
   paint in whatever order reads best; you cannot corrupt the render
   batch from here. Within each kind, later calls draw on top.
-- `theme()`, `backlit()`, `partialTick()` for style and animation;
-  `blockEntity()` if you want per-tablet face state — hang your own
-  NeoForge data attachments on it.
+- `theme()`, `backlit()`, `partialTick()` for style and animation.
+  Addons wanting per-tablet face state read it from the tablet's
+  pouch — see *Per-tablet state* below
+  (`TabletAddonData.read(ctx.blockEntity(), key)`); data attachments
+  on the block entity do NOT survive pickup/placement.
 
 Tapping the glass on your app's face opens your screen; tapping the
 bezel ring goes Home. You don't implement either — it's OS behavior.
+
+## Step 3 — talk to your server side (API v2, 1.14.0)
+
+Addon screens run on the client; anything that changes the world or
+needs authority runs on YOUR mod's server side through YOUR payloads —
+the OS doesn't proxy them. What it does give you is the identity of the
+tablet: `host.tablet()` returns a `TabletRef` (held in a hand, sitting
+in an inventory slot, or placed at a block position) with a
+`STREAM_CODEC`, so you can put it on your wire:
+
+```java
+// client — in your screen
+TabletRef ref = host.tablet();
+if (ref != null) PacketDistributor.sendToServer(new MyPayload(ref, ...));
+
+// server — in your payload handler
+TabletAddonData.resolve(serverPlayer, payload.ref()).ifPresent(tablet -> {
+    // tablet.blockEntity() / tablet.stack(), tablet.canConfigure(player), pouch below
+});
+```
+
+`tablet()` is nullable only for hosts that predate API v2 — the OS
+always supplies one.
+
+`resolve` applies the OS's own reachability rules (loaded, within
+interaction distance, is a tablet, merged wall → controller) and returns
+empty otherwise — treat empty as "nothing to do", never as an error.
+
+## Per-tablet state: the pouch (API v2, 1.14.0)
+
+Every tablet carries an **addon data pouch**: one opaque `CompoundTag`
+per program key, stored by the OS on the item and the block entity,
+carried across placing and picking up, synced to clients, and never
+inspected or pruned (an uninstalled addon's pouch waits for it).
+
+```java
+CompoundTag data = tablet.get(DICE.key());   // a copy; empty when unset
+data.putInt("roll", 4);
+tablet.set(DICE.key(), data);                // persist + sync; null/empty removes
+```
+
+Client side (kiosk faces, tiles), read straight off the synced object:
+`TabletAddonData.read(ctx.blockEntity(), DICE.key())` or
+`TabletAddonData.read(stack, DICE.key())`.
+
+Gate your own configuration actions on `tablet.canConfigure(player)` —
+that is the OS's screen-lock rule (a locked wall tablet takes config
+only from a wrench-holder); plain "use" actions don't ask. Keep your
+pouch small and own its format — the OS has no opinion about what's
+inside.
 
 ## Degradation
 
@@ -184,7 +239,8 @@ session" is safe.
 `com.modpack.linktablet.api` is **append-only**: interfaces only ever
 grow (new methods arrive with default implementations); existing
 signatures never change or vanish. `LinkTabletApi.API_VERSION` (an
-`int`, currently `1`) bumps once per release that grows the surface —
+`int`, currently `2` — see `LinkTabletApi` for what each version added)
+bumps once per release that grows the surface —
 assert a minimum at runtime if you depend on later additions.
 Anything outside `api/` is internal and may change without notice —
 if you need something that isn't exposed, open an issue instead of
@@ -196,7 +252,9 @@ The repo carries a complete worked example — a Dice app with screen,
 overlay, and kiosk face, written against only the API:
 [`src/main/java/com/modpack/linktablet/example/`](../src/main/java/com/modpack/linktablet/example/).
 It's excluded from the shipped jar; in a dev checkout it registers
-when launched with `-Dlinktablet.example=true`.
+when launched with `-Dlinktablet.example=true`. Since 1.14.0 the Dice
+example also persists its last roll in a pouch through its own tiny
+payload — the end-to-end template for API v2.
 
 Questions, requests for more API surface, or a cool app to show off:
 [GitHub issues](https://github.com/FryD420/redstone-link-tablet/issues)
