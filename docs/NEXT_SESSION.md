@@ -87,7 +87,7 @@ at the repo root (auto-loaded every Claude session).
   standard release process, no exceptions for this branch.
 - **WHY this exists**: the first external addon jar against this API
   is already underway — **"Link Tablet: Crafting Grid"**, in the
-  sibling repo `../linktablet-rsgrid-mod`, spec at
+  sibling repo `../linktablet-refined-storage`, spec at
   `docs/superpowers/specs/2026-08-21-crafting-grid-app-design.md` in
   that repo. Its implementation plan is the next step right after this
   dev pass clears — it's the reason `TabletRef`/`TabletAddonData` exist
