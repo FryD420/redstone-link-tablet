@@ -444,18 +444,43 @@ apps→signals rename (2026-07-27) covered code, wire ids (registrar
   pinned — by key match, packed BlockPos is negative west of x=0),
   released after 100 ticks unseen, <= 16 half-size frozen stills;
   candidates come from a chunk scan (walls behind you stay live) plus
-  renderer touches (Sable plots). The page agent
-  (`assets/linktablet/browser/agent.js`) is read from the CLASSPATH
-  only, never the ResourceManager (no resource pack can swap it); it
-  scrolls, follows the timeline (drift > 1 s re-seeks, 2 s cooldown,
-  skipped while `.ad-showing`, live streams play/pause only), mixes
-  sound per viewer (`WallAudioMix`: linear fade to 0 at 48, pan x0.8,
-  Master x Jukebox sliders, 0 when paused) and reports media + max
-  scroll; `PageScripts.WALL_HUSH` mutes wall media until the agent has
-  wired it (no full-volume blip). YouTube: walls load the WATCH page
-  (embeds sat at 0:00 without a referrer, spike S3); the agent makes
-  the player fill the wall and `WallBrowsers` sends a wall that YouTube
-  auto-advanced back to its video (`BrowserUrls.leftTargetVideo`).
+  renderer touches (Sable plots). The page agent (`agent.js`, main
+  frame) and the sound guard (`guard.js`, EVERY frame), both in
+  `assets/linktablet/browser/`, are read from the CLASSPATH only
+  (`PageScripts.classpathScript`), never the ResourceManager (no
+  resource pack can swap them). The agent scrolls, follows the timeline
+  (drift > 1 s re-seeks, 2 s cooldown, skipped while `.ad-showing`,
+  live streams play/pause only) and reports media + max scroll; its
+  sync hands this viewer's mix (`WallAudioMix`: linear fade to 0 at 48,
+  pan x0.8, Master x Jukebox sliders, 0 while a singleplayer game is
+  paused) to the guard. SOUND GUARD (review fix): `McefEngine` routes
+  EVERY frame's load start/end to the view, which injects
+  `PageScripts.WALL_GUARD` into that frame (cross-site iframes and
+  frames loading later included), and each sync sends
+  `WallSync.frameScript` (guard + mix) to every non-main frame through
+  `PageView.runScriptInSubframes`. Each frame starts SILENT: media
+  elements (document, any shadow root via `attachShadow`, never-attached
+  ones via `play`/`load`/`src`/`srcObject`/`autoplay`/`new Audio`) stay
+  really muted until wired through a gain -> pan chain once they play
+  (wired late, so a page's own `createMediaElementSource` wins; such
+  page-routed elements and every live `AudioContext` that reaches its
+  speakers play through a per-context chain; no Web Audio = the
+  element's volume carries the gain). `volume`/`muted` are VIRTUAL:
+  pages read back their own values, the real ones are the guard's.
+  Speech synthesis is off; an empty same-origin child frame gets its
+  guard from the parent. NOT covered (CHANGELOG says so too): a page
+  deliberately working around it (injected scripts share the page's JS
+  world); sound a frame starts before its guard lands — Web Audio
+  connected then keeps its direct path; media that autoplays from markup
+  parsed outside the page without ever calling `play()`; closed
+  declarative shadow roots. Backstop: no wall browser exists past 52
+  blocks. After any `guard.js`/`agent.js` change re-run the page
+  checks kept with the plan's SDD notes (`tools/wall-audio/run.py`,
+  headless Chrome, and `tools/agent_sim.js`). YouTube: walls load the
+  WATCH page (embeds sat at 0:00 without a referrer, spike S3); the
+  agent makes the player fill the wall and `WallBrowsers` sends a wall
+  that YouTube auto-advanced back to its video
+  (`BrowserUrls.leftTargetVideo`).
   Timeline clock rule (`BrowserPlayback`): positions are written AT
   SEND/SAVE TIME and every reader anchors them to its own monotonic
   clock — never send clock values. `ModNetworking.mayEditBrowserWall`

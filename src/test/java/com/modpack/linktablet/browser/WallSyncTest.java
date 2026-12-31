@@ -28,9 +28,22 @@ class WallSyncTest {
         assertEquals(33.0, WallSync.expectedSeconds(new BrowserPlayback(true, 30_000, 1000), 4000), 1e-9);
     }
 
+    // Review fix 2: the main frame installs the sound guard (G) before the
+    // agent (A); the agent's sync hands the mix to the guard
     @Test
-    void scriptInstallsOnceThenSyncs() {
-        assertEquals("(function(){if(!window.__linktablet){A}window.__linktablet.sync({});})();", WallSync.script("A", "{}"));
+    void scriptInstallsGuardAndAgentOnceThenSyncs() {
+        assertEquals("(function(){if(!window.__linktabletGuard){G}if(!window.__linktablet){A}window.__linktablet.sync({});})();",
+                WallSync.script("G", "A", "{}"));
+    }
+
+    // Review fix 2: every OTHER frame (iframes, cross-site ones included)
+    // gets the guard, installed once, and this viewer's mix
+    @Test
+    void frameScriptInstallsTheGuardOnceThenMixes() {
+        assertEquals("(function(){if(!window.__linktabletGuard){G}window.__linktabletGuard.mix(0.5,-0.8);})();",
+                WallSync.frameScript("G", 0.5, -0.8));
+        assertEquals("(function(){if(!window.__linktabletGuard){G}window.__linktabletGuard.mix(0.123,0.0);})();",
+                WallSync.frameScript("G", 0.12345, 0.0));
     }
 
     @Test

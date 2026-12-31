@@ -64,7 +64,15 @@ public interface PageView {
 
     void zoomPercent(int percent);
 
+    /** Runs {@code js} in the main frame. */
     void runScript(String js);
+
+    /**
+     * Runs {@code js} in every frame EXCEPT the main one (iframes,
+     * cross-site ones included) — how the wall sound guard and its mix
+     * reach a page's embedded players.
+     */
+    void runScriptInSubframes(String js);
 
     /** Receives this page's {@code linktablet:}-prefixed console lines (prefix stripped), consumed by the engine. */
     void onConsole(java.util.function.Consumer<String> sink);

@@ -21,11 +21,15 @@
   walks up late joins at the current moment, and anyone who falls
   behind catches back up. YouTube links play on walls too (each player
   may still see their own ads, and catches up once an ad is over).
-- **Sound from the wall.** A wall's video sounds like it comes from the
-  wall: full volume up close, fading to silence 48 blocks away, and
-  from your left or right depending on where the wall is. It follows
-  your Master and Jukebox/Note Blocks volume sliders and goes quiet in
-  the pause menu.
+- **Sound from the wall.** Everything a wall page plays sounds like it
+  comes from the wall — its videos and music, video players tucked
+  inside the page, even a web game's sound effects: full volume up
+  close, fading to silence 48 blocks away, and from your left or right
+  depending on where the wall is. It follows your Master and
+  Jukebox/Note Blocks volume sliders and goes quiet in the pause menu.
+  (A page built on purpose to get around this could still make its own
+  noise, but never farther than about 52 blocks away: past that, walls
+  stop running.)
 - **Walls run live up close.** Walls within about 48 blocks run live
   (the four nearest at most); farther walls freeze on their last
   picture and go quiet, so a street full of billboards won't slow your

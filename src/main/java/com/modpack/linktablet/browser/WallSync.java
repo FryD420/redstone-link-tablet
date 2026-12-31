@@ -51,9 +51,23 @@ public final class WallSync {
         public static final MediaInfo NONE = new MediaInfo(false, -1, 0, true, 0, 0);
     }
 
-    /** Installs the agent once per document, then hands it the state. */
-    public static String script(String agentSource, String stateJson) {
-        return "(function(){if(!window.__linktablet){" + agentSource + "}window.__linktablet.sync(" + stateJson + ");})();";
+    /**
+     * The main frame's script: installs the sound guard and then the agent,
+     * each once per document, and hands the agent the state (its sync
+     * passes the mix on to the guard).
+     */
+    public static String script(String guardSource, String agentSource, String stateJson) {
+        return "(function(){if(!window.__linktabletGuard){" + guardSource + "}if(!window.__linktablet){" + agentSource
+                + "}window.__linktablet.sync(" + stateJson + ");})();";
+    }
+
+    /**
+     * Every OTHER frame's script (iframes, cross-site ones included): the
+     * sound guard, installed once per document, and this viewer's mix.
+     */
+    public static String frameScript(String guardSource, double gain, double pan) {
+        return "(function(){if(!window.__linktabletGuard){" + guardSource + "}window.__linktabletGuard.mix("
+                + round3(gain) + "," + round3(pan) + ");})();";
     }
 
     /** The agent's report (the {@code linktablet:} prefix already stripped); null when it isn't a JSON object. */

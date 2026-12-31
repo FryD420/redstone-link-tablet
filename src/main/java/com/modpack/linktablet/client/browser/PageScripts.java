@@ -1,6 +1,11 @@
 package com.modpack.linktablet.client.browser;
 
 import com.modpack.linktablet.browser.BrowserUrls;
+import org.slf4j.LoggerFactory;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 
 /** Small page scripts the browser engine injects (1.15.0). Engine-neutral page JS. */
 public final class PageScripts {
@@ -30,16 +35,29 @@ public final class PageScripts {
             """.formatted(BrowserUrls.POPUP_PREFIX);
 
     /**
-     * Wall pages, hushed until the agent mixes them: injected when a wall's
-     * main frame starts and finishes loading. Any media element that plays
-     * before the page agent has wired it into its gain/pan graph is muted,
-     * so a wall going live never blasts full volume for the moment before
-     * the first sync (the agent unmutes each element as it wires it, with
-     * the gain ramping up from silence).
+     * The wall sound guard ({@code assets/linktablet/browser/guard.js}),
+     * injected into EVERY frame of a wall page (iframes, cross-site ones
+     * included) when the frame starts and finishes loading, and again with
+     * each sync: the frame's media elements and Web Audio start silent and
+     * play only through this viewer's mix, and a page can't raise the
+     * volume or unmute.
      */
-    public static final String WALL_HUSH = """
-            (function(){if(!window.__linktabletHush){window.__linktabletHush=1;
-            document.addEventListener('play',function(e){var t=e.target;if(t&&!t.__linktabletMix)t.muted=true;},true);}
-            var m=document.querySelectorAll('video,audio');for(var i=0;i<m.length;i++)if(!m[i].__linktabletMix)m[i].muted=true;})();
-            """;
+    public static final String WALL_GUARD = classpathScript("/assets/linktablet/browser/guard.js");
+
+    /**
+     * A page script shipped in the mod jar, read from the mod's own
+     * CLASSPATH — never through the resource manager, so no resource pack
+     * (server-pushed ones included) can swap what runs inside every
+     * viewer's wall pages. Empty (and logged) when missing; walls then
+     * don't sync.
+     */
+    public static String classpathScript(String path) {
+        try (InputStream in = PageScripts.class.getResourceAsStream(path)) {
+            if (in == null) throw new IOException("missing " + path);
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            LoggerFactory.getLogger("linktablet-browser").warn("Wall page script unavailable — walls won't sync", e);
+            return "";
+        }
+    }
 }

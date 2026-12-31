@@ -11,10 +11,12 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
+import org.cef.browser.CefFrame;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.opengl.GL11;
 
+import java.util.Vector;
 import java.util.function.Consumer;
 
 /** One MCEF browser behind the engine-neutral {@link PageView} (1.15.0). */
@@ -46,21 +48,31 @@ final class McefPageView implements PageView {
         return kind;
     }
 
-    /** Main frame started loading a new document: wall pages stay hushed until the agent mixes them. */
-    void onMainFrameStarted() {
-        if (kind == Kind.WALL) runScript(PageScripts.WALL_HUSH);
+    /**
+     * A frame — the main one or any iframe, including ones that load later —
+     * started loading a new document: on a wall it gets the sound guard
+     * before its own scripts can make a sound.
+     */
+    void onFrameStarted(CefFrame frame) {
+        if (kind == Kind.WALL) inject(frame, PageScripts.WALL_GUARD);
     }
 
-    /** Main frame finished loading: the page counts as ready, and zoom is per-document in CEF — re-apply it. */
-    void onMainFrameLoaded() {
+    /**
+     * A frame finished loading: walls inject the guard again (a no-op where
+     * it already runs). The MAIN frame now counts as ready, and zoom is
+     * per-document in CEF — re-apply it.
+     */
+    void onFrameLoaded(CefFrame frame) {
+        if (kind == Kind.WALL) inject(frame, PageScripts.WALL_GUARD);
+        if (!frame.isMain()) return;
         loadedOnce = true;
         applyZoom();
-        if (kind == Kind.HANDHELD) {
-            // handheld popups open in place (JCEF cancels off-screen popups natively)
-            runScript(PageScripts.HANDHELD_POPUPS);
-        } else {
-            runScript(PageScripts.WALL_HUSH);
-        }
+        // handheld popups open in place (JCEF cancels off-screen popups natively)
+        if (kind == Kind.HANDHELD) runScript(PageScripts.HANDHELD_POPUPS);
+    }
+
+    private void inject(CefFrame frame, String js) {
+        if (!closed && !js.isEmpty()) frame.executeJavaScript(js, frame.getURL(), 0);
     }
 
     /** A {@code linktablet:}-prefixed console line from this page (prefix stripped). */
@@ -210,6 +222,23 @@ final class McefPageView implements PageView {
     @Override
     public void runScript(String js) {
         if (!closed) browser.executeJavaScript(js, browser.getURL(), 0);
+    }
+
+    @Override
+    public void runScriptInSubframes(String js) {
+        if (closed) return;
+        Vector<Long> ids = browser.getFrameIdentifiers();
+        if (ids == null) return;
+        for (Long id : ids) {
+            if (id == null) continue;
+            CefFrame frame = browser.getFrame(id);
+            if (frame == null) continue;
+            try {
+                if (frame.isValid() && !frame.isMain()) frame.executeJavaScript(js, frame.getURL(), 0);
+            } finally {
+                frame.dispose();   // frames we look up are ours to release (callback frames are not)
+            }
+        }
     }
 
     @Override

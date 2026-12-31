@@ -76,17 +76,20 @@ public final class McefEngine implements BrowserEngine {
         if (handlersInstalled) return;
         handlersInstalled = true;
         MCEFClient client = MCEF.getClient();
+        // EVERY frame's loads, not just the main frame's: a wall's iframes
+        // (embedded players, cross-site ones included, and frames that load
+        // later) get the sound guard as they start
         client.addLoadHandler(new CefLoadHandlerAdapter() {
             @Override
             public void onLoadStart(CefBrowser browser, CefFrame frame, CefRequest.TransitionType transitionType) {
                 McefPageView view = views.get(browser);
-                if (view != null && frame != null && frame.isMain()) view.onMainFrameStarted();
+                if (view != null && frame != null) view.onFrameStarted(frame);
             }
 
             @Override
             public void onLoadEnd(CefBrowser browser, CefFrame frame, int httpStatusCode) {
                 McefPageView view = views.get(browser);
-                if (view != null && frame != null && frame.isMain()) view.onMainFrameLoaded();
+                if (view != null && frame != null) view.onFrameLoaded(frame);
             }
         });
         client.addDisplayHandler(new CefDisplayHandlerAdapter() {

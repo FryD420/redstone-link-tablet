@@ -1,7 +1,9 @@
 // Link Tablet wall page agent (1.15.0). The mod injects this into every
-// wall page and calls sync(state) a few times a second: every viewer's copy
-// shows the same scroll spot and follows the same video timeline, and the
-// sound is mixed for where THIS viewer stands. Rules: no network calls, and
+// wall page's main frame and calls sync(state) a few times a second: every
+// viewer's copy shows the same scroll spot and follows the same video
+// timeline. Sound belongs to the guard (guard.js, in every frame): sync
+// hands this frame's guard the mix for where THIS viewer stands, and the
+// mod hands it to the other frames itself. Rules: no network calls, and
 // the only global is window.__linktablet. Reports go back on the console.
 window.__linktablet = (function () {
   var lastReport = 0;
@@ -106,45 +108,6 @@ window.__linktablet = (function () {
     }
   }
 
-  // Sound from the wall: every media element plays through ONE graph per
-  // page — source -> gain -> stereo pan -> speakers — and the mod sets
-  // gain and pan from where this viewer stands. If routing fails, the
-  // element's own volume carries the gain (no pan).
-  var ctx = null;
-  var wired = new WeakSet();
-  function wire(el) {
-    if (wired.has(el)) return;
-    wired.add(el);
-    try {
-      if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
-      var src = ctx.createMediaElementSource(el);
-      var g = ctx.createGain(), p = ctx.createStereoPanner();
-      g.gain.value = 0;
-      src.connect(g); g.connect(p); p.connect(ctx.destination);
-      el.__linktabletMix = { g: g, p: p };
-    } catch (e) {
-      el.__linktabletMix = null;
-    }
-  }
-  function applyMix(list, gain, pan) {
-    gain = Math.max(0, Math.min(1, +gain || 0));
-    pan = Math.max(-1, Math.min(1, +pan || 0));
-    if (ctx && ctx.state === 'suspended') ctx.resume();
-    for (var i = 0; i < list.length; i++) {
-      var el = list[i];
-      wire(el);
-      var mix = el.__linktabletMix;
-      if (mix) {
-        mix.g.gain.setTargetAtTime(gain, ctx.currentTime, 0.05);
-        mix.p.pan.setTargetAtTime(pan, ctx.currentTime, 0.05);
-        el.volume = 1;
-      } else {
-        el.volume = gain;
-      }
-      el.muted = false;
-    }
-  }
-
   function sync(state) {
     youtubeFill();
     // walls never open windows (the browser cancels them anyway)
@@ -152,8 +115,9 @@ window.__linktablet = (function () {
     var sx = state.sx | 0, sy = state.sy | 0;
     if (Math.abs(window.scrollX - sx) > 1 || Math.abs(window.scrollY - sy) > 1) window.scrollTo(sx, sy);
     var list = mediaElements();
-    applyMix(list, state.gain, state.pan);
     syncMedia(primary(list), state.media);
+    // after any play() above, so a video starting now is wired at once
+    if (window.__linktabletGuard) window.__linktabletGuard.mix(state.gain, state.pan);
     report(list);
   }
 
