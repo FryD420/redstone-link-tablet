@@ -3,7 +3,7 @@
 Project facts, build setup, gotchas, and the release process live in `CLAUDE.md`
 at the repo root (auto-loaded every Claude session).
 
-## ▶ START HERE next session (state as of 2026-12-30 — 1.15.0 browser: Task 1 spike done, gate decision on S8 owed)
+## ▶ START HERE next session (state as of 2026-12-30 — 1.15.0 browser: spike passed, building Tasks 2-17)
 
 - **What:** Link Tablet **1.15.0**, the Browser app + browser walls on
   optional MCEF, plus the merged-wall cap raised to 16×9. Spec and plan
@@ -30,13 +30,20 @@ at the repo root (auto-loaded every Claude session).
 | S8 popups | **FAIL as written:** our life-span handler is never called. JCEF's native `OnBeforePopup` cancels every popup for off-screen browsers before Java sees it (`native/life_span_handler.cpp` at a78e832). No desktop window ever appeared (script `window.open`, a clicked `window.open`, a clicked `target=_blank`) |
 | S9 server boot | PASS: `runServer` with MCEF in `run/mods-off` reaches `Done (`, boot grep 0 |
 
-- **Stopped at the Task 1 gate** for a decision on S8 (the builder's
-  brief: any failed spike check stops the build). The safety half of S8
-  holds by itself (MCEF browsers can never open desktop windows); what
-  can't work is the planned "handheld popups load in place" hook.
+- **Gate decision (Joe via main Jarvis, 2026-12-30): the spike passes.**
+  S8 → option 1: never claim JCEF's popup (life-span) slot — it can't
+  fire for off-screen browsers anyway, and MCEF browsers can never open
+  desktop windows. Instead a small script injected on every handheld
+  page load sends `target=_blank` / `window.open` targets back over the
+  console channel and the handheld opens them in its own view (http/https
+  only, through `BrowserUrls`); walls keep the page agent's
+  `window.open` block. S3 → walls use the normal YouTube watch page,
+  with the player filling the wall, and sync/late-join drive the watch
+  page's player. S4 → Joe's listening check is owed at the Stage 3 gate
+  (the builder stops there for it, and again at the release test).
 - Also found: JCEF hands `doClose` to whoever holds the life-span slot
   INSTEAD of the browser, so any handler claiming that slot must return
-  `browser.doClose()`.
+  `browser.doClose()` (moot while we never claim it).
 
 ## Earlier START HERE (state as of 2026-08-21 — API v2 built on branch addon-api-v2, dev pass owed)
 
