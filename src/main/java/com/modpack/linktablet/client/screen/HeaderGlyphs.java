@@ -60,6 +60,50 @@ final class HeaderGlyphs {
         g.fill(x + 9, y + 1, x + 10, y + 3, color);
     }
 
+    /** Eye (Browser, 1.15.0): wall pages shown (open) or hidden (struck through). */
+    static void eye(GuiGraphics g, int x, int y, int color, boolean open) {
+        g.fill(x + 4, y + 3, x + 8, y + 4, color);
+        g.fill(x + 2, y + 4, x + 4, y + 5, color);
+        g.fill(x + 8, y + 4, x + 10, y + 5, color);
+        g.fill(x + 1, y + 5, x + 2, y + 7, color);
+        g.fill(x + 10, y + 5, x + 11, y + 7, color);
+        g.fill(x + 2, y + 7, x + 4, y + 8, color);
+        g.fill(x + 8, y + 7, x + 10, y + 8, color);
+        g.fill(x + 4, y + 8, x + 8, y + 9, color);
+        g.fill(x + 5, y + 5, x + 7, y + 7, color);
+        if (!open) {
+            for (int i = 0; i < 10; i++) g.fill(x + 1 + i, y + 1 + i, x + 2 + i, y + 2 + i, color);
+        }
+    }
+
+    /** Magnifier lens + handle, shared by the zoom glyphs. */
+    private static void magnifier(GuiGraphics g, int x, int y, int color) {
+        g.fill(x + 3, y + 1, x + 7, y + 2, color);
+        g.fill(x + 2, y + 2, x + 3, y + 3, color);
+        g.fill(x + 7, y + 2, x + 8, y + 3, color);
+        g.fill(x + 1, y + 3, x + 2, y + 7, color);
+        g.fill(x + 8, y + 3, x + 9, y + 7, color);
+        g.fill(x + 2, y + 7, x + 3, y + 8, color);
+        g.fill(x + 7, y + 7, x + 8, y + 8, color);
+        g.fill(x + 3, y + 8, x + 7, y + 9, color);
+        g.fill(x + 8, y + 8, x + 9, y + 9, color);
+        g.fill(x + 9, y + 9, x + 10, y + 10, color);
+        g.fill(x + 10, y + 10, x + 11, y + 11, color);
+    }
+
+    /** Zoom in (Browser, 1.15.0): magnifier with a plus. */
+    static void zoomIn(GuiGraphics g, int x, int y, int color) {
+        magnifier(g, x, y, color);
+        g.fill(x + 3, y + 4, x + 7, y + 6, color);
+        g.fill(x + 4, y + 3, x + 6, y + 7, color);
+    }
+
+    /** Zoom out (Browser, 1.15.0): magnifier with a minus. */
+    static void zoomOut(GuiGraphics g, int x, int y, int color) {
+        magnifier(g, x, y, color);
+        g.fill(x + 3, y + 4, x + 7, y + 6, color);
+    }
+
     /** Rearrange: up/down arrow pair. */
     static void reorder(GuiGraphics g, int x, int y, int color) {
         g.fill(x + 2, y + 2, x + 4, y + 3, color);

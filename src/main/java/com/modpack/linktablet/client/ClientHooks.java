@@ -130,7 +130,11 @@ public class ClientHooks {
                 case MONITOR -> new com.modpack.linktablet.client.screen.MonitorScreen(view);
                 case TWITCH -> new com.modpack.linktablet.client.screen.TwitchScreen(view);
                 case ARCADE -> new com.modpack.linktablet.client.screen.ArcadeHubScreen(view);
-                case BROWSER -> new com.modpack.linktablet.client.screen.BrowserScreen(view);
+                // Browser (1.15.0): a placed tablet or wall is RUN from its
+                // control panel; the handheld is the personal browser
+                case BROWSER -> view instanceof SignalView.Block
+                        ? new com.modpack.linktablet.client.screen.WallPanelScreen(view)
+                        : new com.modpack.linktablet.client.screen.BrowserScreen(view);
                 // Paint left the Arcade (beta.5): its own app, but the
                 // screen still rides the SecretGames dispatch (key-based,
                 // shared with the pip easter egg); ESC goes Home like

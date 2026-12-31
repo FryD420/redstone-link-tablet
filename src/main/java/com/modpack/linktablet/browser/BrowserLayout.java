@@ -51,6 +51,39 @@ public final class BrowserLayout {
         return new Handheld(toolbar, address, viewport);
     }
 
+    // ------------------------------------------------------------------
+    // Wall control panel: header, address row, preview, view row, and
+    // (with media) the play row — inside the 240-unit budget
+    // ------------------------------------------------------------------
+
+    public static final int PANEL_W = 240;
+    public static final int HEADER = 34;
+    public static final int ADDRESS_ROW = 26;
+    public static final int PREVIEW_H = 120;
+    public static final int VIEW_ROW = 20;
+    public static final int PLAY_ROW = 20;
+    public static final int BOTTOM_PAD = 8;
+    /** Preview mouse-wheel scroll per notch, in page pixels. */
+    public static final int SCROLL_STEP_PX = 120;
+
+    public static int panelBodyHeight(boolean withPlayRow) {
+        return HEADER + ADDRESS_ROW + PREVIEW_H + VIEW_ROW + (withPlayRow ? PLAY_ROW : 0) + BOTTOM_PAD;
+    }
+
+    /** The page's {@code pageW}×{@code pageH} picture fitted into a box, aspect kept, centred, in whole units. */
+    public static Rect fitPreview(int boxW, int boxH, int pageW, int pageH) {
+        if (pageW <= 0 || pageH <= 0 || boxW <= 0 || boxH <= 0) return new Rect(0, 0, Math.max(0, boxW), Math.max(0, boxH));
+        int w, h;
+        if ((long) boxW * pageH >= (long) boxH * pageW) {
+            h = boxH;
+            w = (int) Math.round((double) pageW * boxH / pageH);
+        } else {
+            w = boxW;
+            h = (int) Math.round((double) pageH * boxW / pageW);
+        }
+        return new Rect((boxW - w) / 2, (boxH - h) / 2, w, h);
+    }
+
     /** GUI coordinate → browser pixel along one axis: {@code floor((mouse - origin) × guiScale)}. */
     public static int toBrowserPx(double mouse, int origin, double guiScale) {
         return (int) Math.floor((mouse - origin) * guiScale);

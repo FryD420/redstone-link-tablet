@@ -137,6 +137,13 @@ public class BrowserScreen extends Screen {
         glyph(graphics, 1, mouseX, mouseY, page != null && page.canGoBack(), "gui.linktablet.tip.browser.back");
         glyph(graphics, 2, mouseX, mouseY, page != null && page.canGoForward(), "gui.linktablet.tip.browser.forward");
         glyph(graphics, 3, mouseX, mouseY, page != null, "gui.linktablet.tip.browser.reload");
+        // the reserved right slot: show/hide wall pages (this player only)
+        BrowserLayout.Rect eye = layout.rightSlot();
+        boolean wallPages = ClientPrefs.browserWallPages();
+        HeaderGlyphs.eye(graphics, eye.x(), eye.y(),
+                eye.contains(mouseX, mouseY) ? theme.glyphHover : wallPages ? theme.accent : theme.textFaint, wallPages);
+        ScreenTips.glyph(eye.x(), eye.y(), wallPages
+                ? "gui.linktablet.tip.browser.wall_pages.on" : "gui.linktablet.tip.browser.wall_pages.off");
         addressBox.render(graphics, mouseX, mouseY, partialTick);
         BrowserLayout.Rect a = layout.address();
         ScreenTips.add(a.x(), a.y(), a.w(), a.h(), "gui.linktablet.tip.browser.address");
@@ -264,6 +271,11 @@ public class BrowserScreen extends Screen {
             if (page != null && layout.slot(3).contains(mouseX, mouseY)) {
                 UISounds.tick(1.0F);
                 page.reload();
+                return true;
+            }
+            if (layout.rightSlot().contains(mouseX, mouseY)) {
+                ClientPrefs.setBrowserWallPages(!ClientPrefs.browserWallPages());
+                UISounds.tick(ClientPrefs.browserWallPages() ? 1.5F : 1.0F);
                 return true;
             }
         }

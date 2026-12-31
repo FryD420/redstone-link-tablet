@@ -28,6 +28,19 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
             systemProperty 'linktablet.example', System.getProperty('linktablet.example', 'false')
         }
+        // Two-client browser-wall tests (1.15.0): own game dirs (MCEF's
+        // cache is per game dir), Dev is op on the dev server, Dev2 isn't.
+        // runs/build lets both share ONE MCEF natives download.
+        clientA {
+            client()
+            gameDirectory = project.file('runs/clientA')
+            programArguments.addAll('--username', 'Dev')
+        }
+        clientB {
+            client()
+            gameDirectory = project.file('runs/clientB')
+            programArguments.addAll('--username', 'Dev2')
+        }
         server {
             server()
             programArgument '--nogui'
