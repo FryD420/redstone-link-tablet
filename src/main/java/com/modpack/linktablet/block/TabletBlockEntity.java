@@ -118,6 +118,10 @@ public class TabletBlockEntity extends BlockEntity {
      * shown — members keep their own dormant page (the slice rule). */
     private com.modpack.linktablet.browser.BrowserPage browserPage = com.modpack.linktablet.browser.BrowserPage.EMPTY;
 
+    /** Browser wall video timeline (1.15.0, watch together); block-only,
+     * never on the item. Anchored to THIS side's monotonic clock. */
+    private com.modpack.linktablet.browser.BrowserPlayback browserPlayback = com.modpack.linktablet.browser.BrowserPlayback.IDLE;
+
     /** Addon data pouches (1.14.0, API v2): program key → opaque NBT.
      * Item↔block round-trip like signals; the OS stores and syncs it and
      * never looks inside or prunes it. Values are always private copies. */
@@ -615,7 +619,21 @@ public class TabletBlockEntity extends BlockEntity {
         com.modpack.linktablet.browser.BrowserPage next = page == null
                 ? com.modpack.linktablet.browser.BrowserPage.EMPTY : page.sanitized();
         if (browserPage.equals(next)) return;
+        // a different page starts its timeline over
+        if (!next.url().equals(browserPage.url())) this.browserPlayback = com.modpack.linktablet.browser.BrowserPlayback.IDLE;
         this.browserPage = next;
+        setChanged();
+        if (level != null) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        }
+    }
+
+    public com.modpack.linktablet.browser.BrowserPlayback getBrowserPlayback() {
+        return browserPlayback;
+    }
+
+    public void setBrowserPlayback(com.modpack.linktablet.browser.BrowserPlayback playback) {
+        this.browserPlayback = playback == null ? com.modpack.linktablet.browser.BrowserPlayback.IDLE : playback;
         setChanged();
         if (level != null) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
@@ -1120,6 +1138,13 @@ public class TabletBlockEntity extends BlockEntity {
         if (!browserPage.isEmpty()) {
             com.modpack.linktablet.browser.BrowserPage.CODEC.encodeStart(NbtOps.INSTANCE, browserPage)
                     .result().ifPresent(t -> tag.put("browser_page", t));
+            // the position AT SAVE/SEND TIME (the update tag is built here
+            // too, so every viewer anchors it to its own clock on arrival)
+            if (!browserPlayback.isIdle()) {
+                CompoundTag playback = new CompoundTag();
+                browserPlayback.save(playback, net.minecraft.Util.getMillis());
+                tag.put("browser_playback", playback);
+            }
         }
         if (!com.modpack.linktablet.PaintCanvas.isBlank(paintCanvas)) {
             tag.putByteArray("paint_canvas", paintCanvas);
@@ -1205,6 +1230,9 @@ public class TabletBlockEntity extends BlockEntity {
                         .result().map(com.modpack.linktablet.browser.BrowserPage::sanitized)
                         .orElse(com.modpack.linktablet.browser.BrowserPage.EMPTY)
                 : com.modpack.linktablet.browser.BrowserPage.EMPTY;
+        this.browserPlayback = !browserPage.isEmpty() && tag.contains("browser_playback", Tag.TAG_COMPOUND)
+                ? com.modpack.linktablet.browser.BrowserPlayback.load(tag.getCompound("browser_playback"), net.minecraft.Util.getMillis())
+                : com.modpack.linktablet.browser.BrowserPlayback.IDLE;
         byte[] loadedCanvas = tag.contains("paint_canvas", Tag.TAG_BYTE_ARRAY)
                 ? tag.getByteArray("paint_canvas") : new byte[0];
         this.paintCanvas = loadedCanvas.length == com.modpack.linktablet.PaintCanvas.CELLS

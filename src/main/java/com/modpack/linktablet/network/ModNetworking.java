@@ -901,6 +901,42 @@ public class ModNetworking {
         controller.setBrowserPage(new com.modpack.linktablet.browser.BrowserPage(url, zoom, 0, 0));
     }
 
+    // ------------------------------------------------------------------
+    // Watch together (1.15.0): play / pause / seek the wall's video
+    // timeline from its control panel. Same gate as the page payloads.
+    // ------------------------------------------------------------------
+    public record BrowserPlaybackPayload(SignalTarget target, byte action, long positionMs)
+            implements CustomPacketPayload {
+        public static final byte PLAY = 0;
+        public static final byte PAUSE = 1;
+        public static final byte SEEK = 2;
+        public static final Type<BrowserPlaybackPayload> TYPE = new Type<>(id("browser_playback"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, BrowserPlaybackPayload> STREAM_CODEC =
+                StreamCodec.composite(
+                        SignalTarget.STREAM_CODEC, BrowserPlaybackPayload::target,
+                        ByteBufCodecs.BYTE, BrowserPlaybackPayload::action,
+                        ByteBufCodecs.VAR_LONG, BrowserPlaybackPayload::positionMs,
+                        BrowserPlaybackPayload::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    private static void handleBrowserPlayback(BrowserPlaybackPayload payload, IPayloadContext context) {
+        TabletBlockEntity controller = browserWall(context.player(), payload.target());
+        if (controller == null || controller.getBrowserPage().isEmpty()) return;
+        long now = net.minecraft.Util.getMillis();
+        com.modpack.linktablet.browser.BrowserPlayback pb = controller.getBrowserPlayback();
+        switch (payload.action()) {
+            case BrowserPlaybackPayload.PLAY -> controller.setBrowserPlayback(pb.play(now));
+            case BrowserPlaybackPayload.PAUSE -> controller.setBrowserPlayback(pb.pause(now));
+            case BrowserPlaybackPayload.SEEK -> controller.setBrowserPlayback(pb.seek(payload.positionMs(), now));
+            default -> { }
+        }
+    }
+
     private static void handleSetBrowserView(SetBrowserViewPayload payload, IPayloadContext context) {
         TabletBlockEntity controller = browserWall(context.player(), payload.target());
         if (controller == null) return;
@@ -955,7 +991,8 @@ public class ModNetworking {
         // config payload gained the server-side wrench rule (PAIRING
         // BREAK vs 1.11.x).
         // "25": 1.15.0 browser walls — SetBrowserPagePayload/SetBrowserViewPayload and the browser_page component (PAIRING BREAK vs 1.14.x).
-        PayloadRegistrar registrar = event.registrar("25");
+        // "26": 1.15.0 watch together — BrowserPlaybackPayload (still inside the 1.15.0 pairing break).
+        PayloadRegistrar registrar = event.registrar("26");
         registrar.playToServer(ToggleSignalPayload.TYPE, ToggleSignalPayload.STREAM_CODEC, ModNetworking::handleToggle);
         registrar.playToServer(MomentarySignalPayload.TYPE, MomentarySignalPayload.STREAM_CODEC, ModNetworking::handleMomentary);
         registrar.playToServer(UpsertSignalPayload.TYPE, UpsertSignalPayload.STREAM_CODEC, ModNetworking::handleUpsert);
@@ -993,6 +1030,8 @@ public class ModNetworking {
                 ModNetworking::handleSetBrowserPage);
         registrar.playToServer(SetBrowserViewPayload.TYPE, SetBrowserViewPayload.STREAM_CODEC,
                 ModNetworking::handleSetBrowserView);
+        registrar.playToServer(BrowserPlaybackPayload.TYPE, BrowserPlaybackPayload.STREAM_CODEC,
+                ModNetworking::handleBrowserPlayback);
     }
 
     /** Mirrors {@link #handleOpenEditMenu}: resolve() carries the whole
