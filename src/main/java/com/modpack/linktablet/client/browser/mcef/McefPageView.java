@@ -1,0 +1,207 @@
+package com.modpack.linktablet.client.browser.mcef;
+
+import com.cinemamod.mcef.MCEFBrowser;
+import com.modpack.linktablet.LinkTabletMod;
+import com.modpack.linktablet.client.browser.BrowserTexture;
+import com.modpack.linktablet.client.browser.PageView;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
+
+import java.util.function.Consumer;
+
+/** One MCEF browser behind the engine-neutral {@link PageView} (1.15.0). */
+final class McefPageView implements PageView {
+
+    private static int serial;
+
+    private final McefEngine engine;
+    private final MCEFBrowser browser;
+    private final Kind kind;
+    private int widthPx, heightPx;
+    private int zoomPercent = 100;
+    private boolean loadedOnce;
+    private boolean closed;
+    @Nullable
+    private ResourceLocation texture;
+    @Nullable
+    Consumer<String> consoleSink;
+
+    McefPageView(McefEngine engine, MCEFBrowser browser, Kind kind, int widthPx, int heightPx) {
+        this.engine = engine;
+        this.browser = browser;
+        this.kind = kind;
+        this.widthPx = widthPx;
+        this.heightPx = heightPx;
+    }
+
+    Kind kind() {
+        return kind;
+    }
+
+    /** Main frame finished loading: the page counts as ready, and zoom is per-document in CEF — re-apply it. */
+    void onMainFrameLoaded() {
+        loadedOnce = true;
+        applyZoom();
+    }
+
+    /** A {@code linktablet:}-prefixed console line from this page (prefix stripped). */
+    void onConsoleLine(String body) {
+        Consumer<String> sink = consoleSink;
+        if (sink != null) sink.accept(body);
+    }
+
+    @Override
+    public void load(String url) {
+        if (!closed) browser.loadURL(url);
+    }
+
+    @Override
+    public void back() {
+        if (!closed && browser.canGoBack()) browser.goBack();
+    }
+
+    @Override
+    public void forward() {
+        if (!closed && browser.canGoForward()) browser.goForward();
+    }
+
+    @Override
+    public void reload() {
+        if (!closed) browser.reload();
+    }
+
+    @Override
+    public boolean canGoBack() {
+        return !closed && browser.canGoBack();
+    }
+
+    @Override
+    public boolean canGoForward() {
+        return !closed && browser.canGoForward();
+    }
+
+    @Override
+    public String url() {
+        String url = closed ? null : browser.getURL();
+        return url == null ? "" : url;
+    }
+
+    @Override
+    public boolean loading() {
+        return !closed && browser.isLoading();
+    }
+
+    @Override
+    public boolean ready() {
+        return !closed && loadedOnce && browser.getRenderer().getTextureID() != 0;
+    }
+
+    @Override
+    public void resize(int widthPx, int heightPx) {
+        int w = Math.max(1, widthPx), h = Math.max(1, heightPx);
+        if (closed || (w == this.widthPx && h == this.heightPx)) return;
+        this.widthPx = w;
+        this.heightPx = h;
+        browser.resize(w, h);
+    }
+
+    @Override
+    public int widthPx() {
+        return widthPx;
+    }
+
+    @Override
+    public int heightPx() {
+        return heightPx;
+    }
+
+    @Override
+    @Nullable
+    public ResourceLocation texture() {
+        if (!ready()) return null;
+        if (texture == null) {
+            texture = ResourceLocation.fromNamespaceAndPath(LinkTabletMod.MOD_ID, "browser/page_" + (serial++));
+            Minecraft.getInstance().getTextureManager()
+                    .register(texture, new BrowserTexture(() -> browser.getRenderer().getTextureID()));
+        }
+        return texture;
+    }
+
+    @Override
+    public void mouseMove(int x, int y) {
+        if (!closed) browser.sendMouseMove(x, y);
+    }
+
+    @Override
+    public void mousePress(int x, int y, int button) {
+        if (!closed) browser.sendMousePress(x, y, button);
+    }
+
+    @Override
+    public void mouseRelease(int x, int y, int button) {
+        if (!closed) browser.sendMouseRelease(x, y, button);
+    }
+
+    @Override
+    public void mouseWheel(int x, int y, double amount, int modifiers) {
+        if (!closed) browser.sendMouseWheel(x, y, amount, modifiers);
+    }
+
+    @Override
+    public void keyPress(int key, int scan, int mods) {
+        if (!closed) browser.sendKeyPress(key, scan, mods);
+    }
+
+    @Override
+    public void keyRelease(int key, int scan, int mods) {
+        if (!closed) browser.sendKeyRelease(key, scan, mods);
+    }
+
+    @Override
+    public void charTyped(char c, int mods) {
+        if (!closed) browser.sendKeyTyped(c, mods);
+    }
+
+    @Override
+    public void focus(boolean focused) {
+        if (!closed) browser.setFocus(focused);
+    }
+
+    @Override
+    public void zoomPercent(int percent) {
+        zoomPercent = percent;
+        applyZoom();
+    }
+
+    private void applyZoom() {
+        if (!closed) browser.setZoomLevel(Math.log(zoomPercent / 100.0) / Math.log(1.2));
+    }
+
+    @Override
+    public void runScript(String js) {
+        if (!closed) browser.executeJavaScript(js, browser.getURL(), 0);
+    }
+
+    @Override
+    public void close() {
+        if (closed) return;
+        closed = true;
+        consoleSink = null;
+        // CLOSE RULE: MCEF's default listener answers close() with
+        // glfwSetInputMode(NORMAL), which releases the player's captured
+        // mouse mid-game (spike S7) — swap in a no-op first
+        browser.setCursorChangeListener(cursor -> {});
+        if (kind == Kind.HANDHELD) {
+            // put the arrow back if the page left a hand/I-beam cursor (shape only, never the input mode)
+            GLFW.glfwSetCursor(Minecraft.getInstance().getWindow().getWindow(), 0L);
+        }
+        if (texture != null) {
+            Minecraft.getInstance().getTextureManager().release(texture);
+            texture = null;
+        }
+        browser.close();
+        engine.forget(browser);
+    }
+}

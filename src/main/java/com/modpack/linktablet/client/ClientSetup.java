@@ -86,6 +86,11 @@ public class ClientSetup {
             net.neoforged.fml.ModLoader.postEvent(
                     new com.modpack.linktablet.api.client.RegisterTabletProgramClientsEvent());
             PonderIndex.addPlugin(new LinkTabletPonderPlugin());
+            // Browser (1.15.0): bind the optional engine now, so its MCEF
+            // init listener is in place before MCEF initializes at the
+            // title screen (MCEF drops late listeners — a failed init
+            // would otherwise read as "starting" forever)
+            com.modpack.linktablet.client.browser.BrowserEngines.get();
             // Stage-aware incomplete-tablet art: Create advances the
             // transitional stack's progress component 1/3 per deploy, so
             // >= 0.5 flips the model override to the board+cell texture.

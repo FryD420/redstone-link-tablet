@@ -45,3 +45,12 @@ description = '''${mod_description}'''
     versionRange = "[1.1.0,)"
     ordering = "AFTER"
     side = "CLIENT"
+
+# Browser app + wall pages (1.15.0). Optional and client-only: without
+# MCEF the Browser shows a "Needs MCEF" notice; servers never need it.
+[[dependencies.${mod_id}]]
+    modId = "mcef"
+    type = "optional"
+    versionRange = "[2.1.6,)"
+    ordering = "AFTER"
+    side = "CLIENT"
