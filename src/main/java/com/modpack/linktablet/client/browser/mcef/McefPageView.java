@@ -46,12 +46,21 @@ final class McefPageView implements PageView {
         return kind;
     }
 
+    /** Main frame started loading a new document: wall pages stay hushed until the agent mixes them. */
+    void onMainFrameStarted() {
+        if (kind == Kind.WALL) runScript(PageScripts.WALL_HUSH);
+    }
+
     /** Main frame finished loading: the page counts as ready, and zoom is per-document in CEF — re-apply it. */
     void onMainFrameLoaded() {
         loadedOnce = true;
         applyZoom();
-        // handheld popups open in place (JCEF cancels off-screen popups natively)
-        if (kind == Kind.HANDHELD) runScript(PageScripts.HANDHELD_POPUPS);
+        if (kind == Kind.HANDHELD) {
+            // handheld popups open in place (JCEF cancels off-screen popups natively)
+            runScript(PageScripts.HANDHELD_POPUPS);
+        } else {
+            runScript(PageScripts.WALL_HUSH);
+        }
     }
 
     /** A {@code linktablet:}-prefixed console line from this page (prefix stripped). */

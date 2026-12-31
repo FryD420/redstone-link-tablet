@@ -28,12 +28,16 @@ public final class WallSync {
         }
     }
 
-    /** What every viewer's copy of a wall page is told to show. */
-    public record SyncState(int sx, int sy, boolean muted, @Nullable MediaTarget media) {
+    /** What every viewer's copy of a wall page is told to do: scroll, sound mix ({@link WallAudioMix}), timeline. */
+    public record SyncState(int sx, int sy, double gain, double pan, @Nullable MediaTarget media) {
         public String toJson() {
-            return "{\"sx\":" + sx + ",\"sy\":" + sy + ",\"muted\":" + muted
+            return "{\"sx\":" + sx + ",\"sy\":" + sy + ",\"gain\":" + round3(gain) + ",\"pan\":" + round3(pan)
                     + (media != null ? ",\"media\":" + media.toJson() : "") + "}";
         }
+    }
+
+    private static double round3(double v) {
+        return Math.round(v * 1000.0) / 1000.0;
     }
 
     /** The timeline's position, in seconds, on THIS client's clock. */

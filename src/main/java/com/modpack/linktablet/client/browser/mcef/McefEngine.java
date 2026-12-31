@@ -11,6 +11,7 @@ import org.cef.browser.CefBrowser;
 import org.cef.browser.CefFrame;
 import org.cef.handler.CefDisplayHandlerAdapter;
 import org.cef.handler.CefLoadHandlerAdapter;
+import org.cef.network.CefRequest;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.IdentityHashMap;
@@ -76,6 +77,12 @@ public final class McefEngine implements BrowserEngine {
         handlersInstalled = true;
         MCEFClient client = MCEF.getClient();
         client.addLoadHandler(new CefLoadHandlerAdapter() {
+            @Override
+            public void onLoadStart(CefBrowser browser, CefFrame frame, CefRequest.TransitionType transitionType) {
+                McefPageView view = views.get(browser);
+                if (view != null && frame != null && frame.isMain()) view.onMainFrameStarted();
+            }
+
             @Override
             public void onLoadEnd(CefBrowser browser, CefFrame frame, int httpStatusCode) {
                 McefPageView view = views.get(browser);

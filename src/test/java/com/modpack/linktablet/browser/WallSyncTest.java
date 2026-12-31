@@ -9,18 +9,18 @@ class WallSyncTest {
 
     @Test
     void stateJsonIsCompactAndOrdered() {
-        assertEquals("{\"sx\":0,\"sy\":240,\"muted\":true}", new WallSync.SyncState(0, 240, true, null).toJson());
+        assertEquals("{\"sx\":0,\"sy\":240,\"gain\":1.0,\"pan\":0.0}", new WallSync.SyncState(0, 240, 1.0, 0.0, null).toJson());
     }
 
     @Test
     void stateCarriesTheMediaTarget() {
-        assertEquals("{\"sx\":0,\"sy\":0,\"muted\":true,\"media\":{\"playing\":true,\"pos\":12.5}}",
-                new WallSync.SyncState(0, 0, true, new WallSync.MediaTarget(true, 12.5)).toJson());
+        assertEquals("{\"sx\":0,\"sy\":0,\"gain\":1.0,\"pan\":0.0,\"media\":{\"playing\":true,\"pos\":12.5}}",
+                new WallSync.SyncState(0, 0, 1.0, 0.0, new WallSync.MediaTarget(true, 12.5)).toJson());
     }
 
     @Test
     void noMediaTargetOmitsTheKey() {
-        assertEquals("{\"sx\":0,\"sy\":0,\"muted\":true}", new WallSync.SyncState(0, 0, true, null).toJson());
+        assertEquals("{\"sx\":0,\"sy\":0,\"gain\":1.0,\"pan\":0.0}", new WallSync.SyncState(0, 0, 1.0, 0.0, null).toJson());
     }
 
     @Test

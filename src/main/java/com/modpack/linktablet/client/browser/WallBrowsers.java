@@ -245,8 +245,8 @@ public final class WallBrowsers {
         });
     }
 
-    /** Eye → nearest point of the wall's member-centre box, the box placed in world space (Sable-aware). */
-    private static double distance(ClientLevel level, TabletBlockEntity be, Vec3 eye) {
+    /** The wall's member-centre box (controller and far corner) placed in world space, Sable-aware. Shared with the sound mix. */
+    static Vec3[] worldBox(ClientLevel level, TabletBlockEntity be) {
         BlockPos pos = be.getBlockPos();
         Vec3 first = Vec3.atCenterOf(pos);
         Vec3 last = first;
@@ -256,9 +256,13 @@ public final class WallBrowsers {
                     .relative(TabletScreenMath.screenDown(state), be.getSurfaceH() - 1);
             last = Vec3.atCenterOf(far);
         }
-        Vec3 a = SableCompat.toWorldPoint(level, pos, first);
-        Vec3 b = SableCompat.toWorldPoint(level, pos, last);
-        return SurfaceRules.nearestPoint(eye, a, b).distanceTo(eye);
+        return new Vec3[]{SableCompat.toWorldPoint(level, pos, first), SableCompat.toWorldPoint(level, pos, last)};
+    }
+
+    /** Eye → nearest point of the wall's world-space member-centre box. */
+    private static double distance(ClientLevel level, TabletBlockEntity be, Vec3 eye) {
+        Vec3[] box = worldBox(level, be);
+        return SurfaceRules.nearestPoint(eye, box[0], box[1]).distanceTo(eye);
     }
 
     private static BrowserViewport viewportOf(TabletBlockEntity be) {
