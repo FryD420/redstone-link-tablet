@@ -73,7 +73,11 @@ public enum Program implements com.modpack.linktablet.api.TabletProgram {
     /** Arcade (1.11.0): the 19 games consolidated under one door —
      * reverses the 1.10.0 per-game-app decision by user request
      * (2026-08-08); id 6 (the July hub) stays retired. */
-    ARCADE(28, "arcade", 0xFF169C9C, "create:linked_controller");
+    ARCADE(28, "arcade", 0xFF169C9C, "create:linked_controller"),
+    /** Browser (1.15.0): a personal web browser on the handheld, and a
+     * TV-style page on placed tablets and merged walls, run from the
+     * wall's control panel. Needs the optional MCEF mod on the client. */
+    BROWSER(29, "browser", 0xFF2F7CF6, "minecraft:compass");
 
     private final byte id;
     private final String key;

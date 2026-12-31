@@ -1,0 +1,60 @@
+package com.modpack.linktablet.browser;
+
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
+class BrowserUrlsTest {
+
+    @Test
+    void bareHostGetsHttps() {
+        assertEquals("https://example.com", BrowserUrls.normalize("example.com"));
+    }
+
+    @Test
+    void explicitHttpsKept() {
+        assertEquals("HTTPS://Example.com/a?b=1", BrowserUrls.normalize("  HTTPS://Example.com/a?b=1 "));
+    }
+
+    @Test
+    void wordsSearch() {
+        assertEquals("https://www.google.com/search?q=minecraft+wiki", BrowserUrls.normalize("minecraft wiki"));
+        assertEquals("https://www.google.com/search?q=creeper", BrowserUrls.normalize("creeper"));
+    }
+
+    @Test
+    void localhostIsPlainHttp() {
+        assertEquals("http://localhost:8080/x", BrowserUrls.normalize("localhost:8080/x"));
+    }
+
+    @Test
+    void dangerousSchemesRefused() {
+        for (String s : new String[]{"file:///C:/Users", "javascript:alert(1)", "data:text/html,hi",
+                "ftp://example.com", "about:blank", "https://", ""}) {
+            assertNull(BrowserUrls.normalize(s), s);
+        }
+        assertNull(BrowserUrls.normalize("a".repeat(2049)));
+    }
+
+    @Test
+    void youtubeIdsFromEveryShape() {
+        for (String u : new String[]{"https://www.youtube.com/watch?v=jNQXAC9IVRw", "https://youtu.be/jNQXAC9IVRw?t=5",
+                "https://m.youtube.com/watch?feature=share&v=jNQXAC9IVRw", "https://www.youtube.com/shorts/jNQXAC9IVRw",
+                "https://www.youtube.com/live/jNQXAC9IVRw", "https://www.youtube.com/embed/jNQXAC9IVRw",
+                "https://www.youtube-nocookie.com/embed/jNQXAC9IVRw"}) {
+            assertEquals("jNQXAC9IVRw", BrowserUrls.youtubeVideoId(u), u);
+        }
+        assertNull(BrowserUrls.youtubeVideoId("https://example.com/watch?v=jNQXAC9IVRw"));
+        assertNull(BrowserUrls.youtubeVideoId("https://www.youtube.com/watch?v=short"));
+    }
+
+    @Test
+    void startTimes() {
+        assertEquals(90, BrowserUrls.youtubeStartSeconds("https://youtu.be/x?t=90"));
+        assertEquals(90, BrowserUrls.youtubeStartSeconds("https://y/w?v=x&t=1m30s"));
+        assertEquals(3723, BrowserUrls.youtubeStartSeconds("https://y/w?v=x&t=1h2m3s"));
+        assertEquals(45, BrowserUrls.youtubeStartSeconds("https://y/embed/x?start=45"));
+        assertEquals(0, BrowserUrls.youtubeStartSeconds("https://y/w?v=x&t=abc"));
+    }
+}

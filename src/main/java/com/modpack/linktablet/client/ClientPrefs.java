@@ -29,6 +29,8 @@ public class ClientPrefs {
 
     /** Twitch Chat emote rendering toggle (1.11.0): default on. */
     private static boolean twitchEmotes = true;
+    /** Browser (1.15.0): the handheld browser reopens here (http/https only). */
+    private static String browserLastUrl = com.modpack.linktablet.browser.BrowserUrls.DEFAULT_HOME;
 
     // Pinned overlay (1.7.0): "" = no pin, "slot:<n>" = inventory slot,
     // "block:<x>,<y>,<z>" = placed tablet. Position is the window's
@@ -131,6 +133,19 @@ public class ClientPrefs {
         save();
     }
 
+    /** Where the handheld browser reopens. */
+    public static String browserLastUrl() {
+        load();
+        return browserLastUrl;
+    }
+
+    public static void setBrowserLastUrl(String value) {
+        load();
+        if (browserLastUrl.equals(value)) return;
+        browserLastUrl = value;
+        save();
+    }
+
     /** Clock app value for a key, or the fallback when never written. */
     public static String clock(String key, String fallback) {
         load();
@@ -167,6 +182,8 @@ public class ClientPrefs {
         lastProgram = props.getProperty("lastProgram", "launcher");
         twitchChannel = props.getProperty("twitch.channel", "");
         twitchEmotes = Boolean.parseBoolean(props.getProperty("twitch.emotes", "true"));
+        String lastUrl = com.modpack.linktablet.browser.BrowserUrls.normalize(props.getProperty("browser.lastUrl", ""));
+        browserLastUrl = lastUrl != null ? lastUrl : com.modpack.linktablet.browser.BrowserUrls.DEFAULT_HOME;
         overlayPin = props.getProperty("overlayPin", "");
         overlayX = parseInt(props.getProperty("overlayX"), -1);
         overlayY = parseInt(props.getProperty("overlayY"), -1);
@@ -198,6 +215,7 @@ public class ClientPrefs {
         props.setProperty("lastProgram", lastProgram);
         props.setProperty("twitch.channel", twitchChannel);
         props.setProperty("twitch.emotes", Boolean.toString(twitchEmotes));
+        props.setProperty("browser.lastUrl", browserLastUrl);
         props.setProperty("overlayPin", overlayPin);
         props.setProperty("overlayX", Integer.toString(overlayX));
         props.setProperty("overlayY", Integer.toString(overlayY));

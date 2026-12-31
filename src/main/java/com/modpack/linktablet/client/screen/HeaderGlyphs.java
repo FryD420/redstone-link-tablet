@@ -29,6 +29,37 @@ final class HeaderGlyphs {
         g.fill(x + 5, y + 4, x + 7, y + 7, color);
     }
 
+    /** Back (Browser, 1.15.0): left-pointing arrow — stepped head, shaft. */
+    static void back(GuiGraphics g, int x, int y, int color) {
+        g.fill(x + 1, y + 5, x + 2, y + 7, color);
+        g.fill(x + 2, y + 4, x + 3, y + 8, color);
+        g.fill(x + 3, y + 3, x + 4, y + 9, color);
+        g.fill(x + 4, y + 2, x + 5, y + 10, color);
+        g.fill(x + 5, y + 5, x + 11, y + 7, color);
+    }
+
+    /** Forward (Browser, 1.15.0): the back arrow mirrored. */
+    static void forward(GuiGraphics g, int x, int y, int color) {
+        g.fill(x + 1, y + 5, x + 7, y + 7, color);
+        g.fill(x + 7, y + 2, x + 8, y + 10, color);
+        g.fill(x + 8, y + 3, x + 9, y + 9, color);
+        g.fill(x + 9, y + 4, x + 10, y + 8, color);
+        g.fill(x + 10, y + 5, x + 11, y + 7, color);
+    }
+
+    /** Reload (Browser, 1.15.0): open ring with an arrowhead at the gap. */
+    static void reload(GuiGraphics g, int x, int y, int color) {
+        g.fill(x + 4, y + 1, x + 8, y + 2, color);
+        g.fill(x + 3, y + 2, x + 4, y + 3, color);
+        g.fill(x + 2, y + 3, x + 3, y + 9, color);
+        g.fill(x + 3, y + 9, x + 4, y + 10, color);
+        g.fill(x + 4, y + 10, x + 8, y + 11, color);
+        g.fill(x + 8, y + 9, x + 9, y + 10, color);
+        g.fill(x + 9, y + 6, x + 10, y + 9, color);
+        g.fill(x + 8, y, x + 9, y + 4, color);
+        g.fill(x + 9, y + 1, x + 10, y + 3, color);
+    }
+
     /** Rearrange: up/down arrow pair. */
     static void reorder(GuiGraphics g, int x, int y, int color) {
         g.fill(x + 2, y + 2, x + 4, y + 3, color);
