@@ -127,6 +127,16 @@ public class ModDataComponents {
                             ByteBufCodecs.STRING_UTF8, ByteBufCodecs.COMPOUND_TAG, 256))
                     .build());
 
+    /** Browser wall page (1.15.0): url + zoom + scroll, round-tripped like
+     * twitch_channel; absent = no page (never written empty). FROZEN disk
+     * form once shipped. A new component is a registry-sync change: 1.15.0
+     * pairs only with 1.15.0. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<com.modpack.linktablet.browser.BrowserPage>> BROWSER_PAGE =
+            DATA_COMPONENTS.register("browser_page", () -> DataComponentType.<com.modpack.linktablet.browser.BrowserPage>builder()
+                    .persistent(com.modpack.linktablet.browser.BrowserPage.CODEC)
+                    .networkSynchronized(com.modpack.linktablet.browser.BrowserPage.STREAM_CODEC)
+                    .build());
+
     public static void register(IEventBus bus) {
         DATA_COMPONENTS.register(bus);
     }

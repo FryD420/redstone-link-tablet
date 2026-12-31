@@ -114,6 +114,10 @@ public class TabletBlockEntity extends BlockEntity {
     /** Twitch Chat channel (1.11.0); "" = unset. */
     private String twitchChannel = "";
 
+    /** Browser wall page (1.15.0); EMPTY = none. Only the controller's is
+     * shown — members keep their own dormant page (the slice rule). */
+    private com.modpack.linktablet.browser.BrowserPage browserPage = com.modpack.linktablet.browser.BrowserPage.EMPTY;
+
     /** Addon data pouches (1.14.0, API v2): program key → opaque NBT.
      * Item↔block round-trip like signals; the OS stores and syncs it and
      * never looks inside or prunes it. Values are always private copies. */
@@ -600,6 +604,24 @@ public class TabletBlockEntity extends BlockEntity {
         }
     }
 
+    // ---- Browser wall page (1.15.0) -------------------------------------
+
+    public com.modpack.linktablet.browser.BrowserPage getBrowserPage() {
+        return browserPage;
+    }
+
+    /** Sanitized; no-op when unchanged; syncs to viewers through the update tag. */
+    public void setBrowserPage(com.modpack.linktablet.browser.BrowserPage page) {
+        com.modpack.linktablet.browser.BrowserPage next = page == null
+                ? com.modpack.linktablet.browser.BrowserPage.EMPTY : page.sanitized();
+        if (browserPage.equals(next)) return;
+        this.browserPage = next;
+        setChanged();
+        if (level != null) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        }
+    }
+
     // ---- Addon data pouches (1.14.0, API v2) ---------------------------
 
     /** A COPY of one program's pouch; empty compound when unset. */
@@ -679,6 +701,8 @@ public class TabletBlockEntity extends BlockEntity {
         setGauges(stack.getOrDefault(ModDataComponents.TABLET_GAUGES.get(), List.of()));
         setMonitorProbes(stack.getOrDefault(ModDataComponents.MONITOR_PROBE.get(), List.of()));
         setTwitchChannel(stack.getOrDefault(ModDataComponents.TWITCH_CHANNEL.get(), ""));
+        setBrowserPage(stack.getOrDefault(ModDataComponents.BROWSER_PAGE.get(),
+                com.modpack.linktablet.browser.BrowserPage.EMPTY));
         java.util.Map<String, CompoundTag> pouches = new java.util.HashMap<>();
         stack.getOrDefault(ModDataComponents.ADDON_DATA.get(), java.util.Map.<String, CompoundTag>of())
                 .forEach((key, data) -> pouches.put(key, data.copy()));
@@ -722,6 +746,9 @@ public class TabletBlockEntity extends BlockEntity {
         }
         if (!twitchChannel.isEmpty()) {
             stack.set(ModDataComponents.TWITCH_CHANNEL.get(), twitchChannel);
+        }
+        if (!browserPage.isEmpty()) {
+            stack.set(ModDataComponents.BROWSER_PAGE.get(), browserPage);
         }
         if (!addonData.isEmpty()) {
             java.util.Map<String, CompoundTag> pouches = new java.util.HashMap<>();
@@ -1090,6 +1117,10 @@ public class TabletBlockEntity extends BlockEntity {
         if (!twitchChannel.isEmpty()) {
             tag.putString("twitch_channel", twitchChannel);
         }
+        if (!browserPage.isEmpty()) {
+            com.modpack.linktablet.browser.BrowserPage.CODEC.encodeStart(NbtOps.INSTANCE, browserPage)
+                    .result().ifPresent(t -> tag.put("browser_page", t));
+        }
         if (!com.modpack.linktablet.PaintCanvas.isBlank(paintCanvas)) {
             tag.putByteArray("paint_canvas", paintCanvas);
         }
@@ -1169,6 +1200,11 @@ public class TabletBlockEntity extends BlockEntity {
                         : Frequency.CODEC.parse(NbtOps.INSTANCE, monitorProbeTag)
                                 .result().map(List::of).orElse(List.of());
         this.twitchChannel = tag.getString("twitch_channel");
+        this.browserPage = tag.contains("browser_page", Tag.TAG_COMPOUND)
+                ? com.modpack.linktablet.browser.BrowserPage.CODEC.parse(NbtOps.INSTANCE, tag.get("browser_page"))
+                        .result().map(com.modpack.linktablet.browser.BrowserPage::sanitized)
+                        .orElse(com.modpack.linktablet.browser.BrowserPage.EMPTY)
+                : com.modpack.linktablet.browser.BrowserPage.EMPTY;
         byte[] loadedCanvas = tag.contains("paint_canvas", Tag.TAG_BYTE_ARRAY)
                 ? tag.getByteArray("paint_canvas") : new byte[0];
         this.paintCanvas = loadedCanvas.length == com.modpack.linktablet.PaintCanvas.CELLS
