@@ -5,8 +5,9 @@ package com.modpack.linktablet.browser;
  * (1.15.0, decision D1: sound goes through the page's own Web Audio graph,
  * not MCEF's leaky audio hook). Full volume at the wall, a straight fade to
  * silence at {@link #CUTOFF} blocks (frozen walls past 52 have no browser at
- * all), scaled by the Master and Jukebox/Note Blocks sliders, silent in the
- * pause menu; stereo pan from the wall's side. Pure, pinned by tests.
+ * all), scaled by the Master and Jukebox/Note Blocks sliders, silent while
+ * the game is paused (singleplayer only: on a server the pause menu doesn't
+ * pause the game); stereo pan from the wall's side. Pure, pinned by tests.
  */
 public final class WallAudioMix {
 

@@ -3,9 +3,11 @@ package com.modpack.linktablet.config;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
- * The mod's first server config (1.15.0), file {@code linktablet-server.toml}
- * in each world's {@code serverconfig} folder. Synced to clients, so a
- * wall's control panel can predict whether its viewer may edit it.
+ * The mod's first server config (1.15.0), file
+ * {@code config/linktablet-server.toml} in the game or server folder
+ * (NeoForge 21.1; a copy in a world's {@code serverconfig} folder only
+ * overrides it for that world). Synced to clients, so a wall's control
+ * panel can predict whether its viewer may edit it.
  */
 public final class LinkTabletServerConfig {
 
