@@ -1,0 +1,100 @@
+// Link Tablet wall page agent (1.15.0). The mod injects this into every
+// wall page and calls sync(state) a few times a second, so every viewer's
+// copy shows the same scroll spot. Rules: no network calls, and the only
+// global is window.__linktablet. Reports go back on the console channel.
+window.__linktablet = (function () {
+  var lastReport = 0;
+
+  // the document plus one level of same-origin iframes
+  function docs() {
+    var out = [document];
+    var frames = document.querySelectorAll('iframe');
+    for (var i = 0; i < frames.length; i++) {
+      try {
+        var d = frames[i].contentDocument;
+        if (d) out.push(d);
+      } catch (e) { /* cross-origin frame */ }
+    }
+    return out;
+  }
+
+  function mediaElements() {
+    var all = [];
+    docs().forEach(function (d) {
+      var found = d.querySelectorAll('video, audio');
+      for (var i = 0; i < found.length; i++) all.push(found[i]);
+    });
+    return all;
+  }
+
+  function onScreenArea(el) {
+    var r = el.getBoundingClientRect();
+    var w = Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0));
+    var h = Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
+    return w * h;
+  }
+
+  // the largest on-screen video, else the first audio element
+  function primary(list) {
+    var best = null, area = 0, audio = null;
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      if (el.tagName === 'VIDEO') {
+        var a = onScreenArea(el);
+        if (a > area) { area = a; best = el; }
+      } else if (!audio) {
+        audio = el;
+      }
+    }
+    return best || audio;
+  }
+
+  // YouTube watch page (walls load it: the embeds don't play without a
+  // referrer): make the player fill the whole wall
+  function youtubeFill() {
+    if (!/(^|\.)youtube\.com$/.test(location.hostname) || location.pathname !== '/watch') return;
+    if (document.getElementById('linktablet-fill')) return;
+    var s = document.createElement('style');
+    s.id = 'linktablet-fill';
+    s.textContent = 'html,body{overflow:hidden!important;background:#000!important}'
+      + '#movie_player,.html5-video-player{position:fixed!important;left:0!important;top:0!important;'
+      + 'width:100vw!important;height:100vh!important;z-index:2147483647!important;background:#000!important}'
+      + '.html5-main-video{left:0!important;top:0!important;width:100vw!important;height:100vh!important;'
+      + 'object-fit:contain!important}';
+    (document.head || document.documentElement).appendChild(s);
+    window.dispatchEvent(new Event('resize'));
+  }
+
+  function report(list) {
+    var now = Date.now();
+    if (now - lastReport < 1000) return;
+    lastReport = now;
+    var el = primary(list);
+    var root = document.documentElement, body = document.body;
+    var sw = Math.max(root.scrollWidth, body ? body.scrollWidth : 0);
+    var sh = Math.max(root.scrollHeight, body ? body.scrollHeight : 0);
+    console.log('linktablet:' + JSON.stringify({
+      m: !!el,
+      d: el && isFinite(el.duration) ? el.duration : -1,
+      c: el ? el.currentTime : 0,
+      p: el ? el.paused : true,
+      sx: Math.max(0, sw - innerWidth),
+      sy: Math.max(0, sh - innerHeight)
+    }));
+  }
+
+  function sync(state) {
+    youtubeFill();
+    // walls never open windows (the browser cancels them anyway)
+    window.open = function () { return null; };
+    var sx = state.sx | 0, sy = state.sy | 0;
+    if (Math.abs(window.scrollX - sx) > 1 || Math.abs(window.scrollY - sy) > 1) window.scrollTo(sx, sy);
+    var list = mediaElements();
+    if (state.muted) {
+      for (var i = 0; i < list.length; i++) list[i].muted = true;
+    }
+    report(list);
+  }
+
+  return { sync: sync };
+})();

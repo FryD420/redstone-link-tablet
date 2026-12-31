@@ -194,6 +194,11 @@ final class McefPageView implements PageView {
     }
 
     @Override
+    public void onConsole(Consumer<String> sink) {
+        this.consoleSink = sink;
+    }
+
+    @Override
     public void runScript(String js) {
         if (!closed) browser.executeJavaScript(js, browser.getURL(), 0);
     }

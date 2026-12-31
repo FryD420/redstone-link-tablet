@@ -9,6 +9,7 @@ import com.modpack.linktablet.browser.BrowserPage;
 import com.modpack.linktablet.browser.BrowserUrls;
 import com.modpack.linktablet.browser.BrowserViewport;
 import com.modpack.linktablet.browser.LiveBudget;
+import com.modpack.linktablet.browser.WallSync;
 import com.modpack.linktablet.client.ClientPrefs;
 import com.modpack.linktablet.compat.SableCompat;
 import net.minecraft.client.Minecraft;
@@ -72,6 +73,8 @@ public final class WallBrowsers {
         long snapshotSeq;
         boolean wasLive;
         long lastCandidate;
+        /** The page agent's last report (Task 9); NONE while no live page. */
+        WallSync.MediaInfo media = WallSync.MediaInfo.NONE;
 
         Wall(long key) {
             this.key = key;
@@ -129,6 +132,12 @@ public final class WallBrowsers {
     public static PageView live(BlockPos controller) {
         Wall w = WALLS.get(controller.asLong());
         return w == null ? null : w.view;
+    }
+
+    /** The wall page's last report (media + max scroll), NONE when there is none. */
+    public static WallSync.MediaInfo media(BlockPos controller) {
+        Wall w = WALLS.get(controller.asLong());
+        return w == null ? WallSync.MediaInfo.NONE : w.media;
     }
 
     public static Map<BlockPos, PageView> liveViews() {
@@ -262,6 +271,10 @@ public final class WallBrowsers {
         PageView view = BrowserEngines.get().open(target, vp.width(), vp.height(), PageView.Kind.WALL);
         if (view == null) return;
         view.zoomPercent(page.zoomPercent());
+        view.onConsole(body -> {
+            WallSync.MediaInfo info = WallSync.parseReport(body);
+            if (info != null) w.media = info;
+        });
         w.view = view;
         w.loadedTarget = target;
         w.zoom = page.zoomPercent();
@@ -330,6 +343,7 @@ public final class WallBrowsers {
             w.view.close();
             w.view = null;
         }
+        w.media = WallSync.MediaInfo.NONE;
     }
 
     private static void releaseSnapshot(Wall w) {

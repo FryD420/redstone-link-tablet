@@ -66,6 +66,9 @@ public interface PageView {
 
     void runScript(String js);
 
+    /** Receives this page's {@code linktablet:}-prefixed console lines (prefix stripped), consumed by the engine. */
+    void onConsole(java.util.function.Consumer<String> sink);
+
     /**
      * A half-size still of the current frame, registered as a new texture
      * ({@code linktablet:browser/frozen_<n>}) — the frozen wall's picture.
