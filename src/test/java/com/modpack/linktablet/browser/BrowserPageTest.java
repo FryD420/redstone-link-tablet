@@ -5,6 +5,7 @@ import net.minecraft.nbt.NbtOps;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BrowserPageTest {
 
@@ -40,6 +41,19 @@ class BrowserPageTest {
         var p = new BrowserPage("https://a.com", 150, 3, 900);
         assertEquals(p, BrowserPage.CODEC.parse(NbtOps.INSTANCE,
                 BrowserPage.CODEC.encodeStart(NbtOps.INSTANCE, p).getOrThrow()).getOrThrow());
+    }
+
+    // Review fix 5: the saved form caps the url like the network form
+    // (2048), so an item made with a longer url (an op's /give) is refused
+    // when it's made instead of kicking every client the stack is sent to
+    @Test
+    void savedFormRefusesUrlsLongerThanTheNetworkCap() {
+        var tooLong = new CompoundTag();
+        tooLong.putString("url", "https://" + "a".repeat(BrowserUrls.MAX_URL));
+        assertTrue(BrowserPage.CODEC.parse(NbtOps.INSTANCE, tooLong).error().isPresent());
+        var atCap = new BrowserPage("https://" + "a".repeat(BrowserUrls.MAX_URL - 8), 100, 0, 0);
+        assertEquals(atCap, BrowserPage.CODEC.parse(NbtOps.INSTANCE,
+                BrowserPage.CODEC.encodeStart(NbtOps.INSTANCE, atCap).getOrThrow()).getOrThrow());
     }
 
     @Test

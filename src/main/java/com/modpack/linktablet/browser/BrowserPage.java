@@ -27,8 +27,9 @@ public record BrowserPage(String url, int zoomPercent, int scrollX, int scrollY)
     /** The zoom ladder the panel's −/+ walk (Chrome's steps). */
     public static final int[] ZOOM_STEPS = {25, 33, 50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200, 250, 300};
 
+    /** Saved form. The url is capped like {@link #STREAM_CODEC}'s, or an over-long one would load and then kick every client its item is sent to. */
     public static final Codec<BrowserPage> CODEC = RecordCodecBuilder.create(i -> i.group(
-            Codec.STRING.fieldOf("url").forGetter(BrowserPage::url),
+            Codec.string(0, BrowserUrls.MAX_URL).fieldOf("url").forGetter(BrowserPage::url),
             Codec.INT.optionalFieldOf("zoom", DEFAULT_ZOOM).forGetter(BrowserPage::zoomPercent),
             Codec.INT.optionalFieldOf("scroll_x", 0).forGetter(BrowserPage::scrollX),
             Codec.INT.optionalFieldOf("scroll_y", 0).forGetter(BrowserPage::scrollY)

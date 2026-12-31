@@ -494,7 +494,9 @@ apps→signals rename (2026-07-27) covered code, wire ids (registrar
   lock + wrench rule. The panel's sends go through `PanelView` (pending
   zoom/scroll laid over the synced page, so a zoom click and a wheel
   scroll in flight never undo each other). Frozen disk forms:
-  component + BE NBT `browser_page` `{url, zoom, scroll_x, scroll_y}`,
+  component + BE NBT `browser_page` `{url, zoom, scroll_x, scroll_y}`
+  (url capped at `BrowserUrls.MAX_URL` in the saved AND network codecs,
+  and `normalize` caps the URL it BUILDS — keep all three in step),
   BE NBT `browser_playback` `{playing, pos_ms}` (block-only), both
   never written empty/idle. Client pref `browser.wallPages` (default
   on) hides AND silences wall pages. Registrar "24" -> "25" -> "26":
