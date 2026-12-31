@@ -14,14 +14,31 @@ import org.jetbrains.annotations.Nullable;
 public final class WallSync {
 
     public static final int SYNC_INTERVAL_TICKS = 4;
+    /** The agent re-seeks a playing video only when it drifts further than this (agent.js mirrors it). */
+    public static final double DRIFT_SEEK_S = 1.0;
+    /** ...and at most this often, so a slow seek can't snowball (agent.js mirrors it). */
+    public static final long SEEK_COOLDOWN_MS = 2000;
 
     private WallSync() {}
 
-    /** What every viewer's copy of a wall page is told to show. */
-    public record SyncState(int sx, int sy, boolean muted) {
+    /** Where the wall's video should be: playing or not, at this many seconds. */
+    public record MediaTarget(boolean playing, double positionS) {
         public String toJson() {
-            return "{\"sx\":" + sx + ",\"sy\":" + sy + ",\"muted\":" + muted + "}";
+            return "{\"playing\":" + playing + ",\"pos\":" + positionS + "}";
         }
+    }
+
+    /** What every viewer's copy of a wall page is told to show. */
+    public record SyncState(int sx, int sy, boolean muted, @Nullable MediaTarget media) {
+        public String toJson() {
+            return "{\"sx\":" + sx + ",\"sy\":" + sy + ",\"muted\":" + muted
+                    + (media != null ? ",\"media\":" + media.toJson() : "") + "}";
+        }
+    }
+
+    /** The timeline's position, in seconds, on THIS client's clock. */
+    public static double expectedSeconds(BrowserPlayback playback, long nowMs) {
+        return playback.positionAt(nowMs) / 1000.0;
     }
 
     /** The page's last report: its primary media element and how far it can scroll. */

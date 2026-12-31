@@ -73,6 +73,8 @@ public final class WallBrowsers {
         long snapshotSeq;
         boolean wasLive;
         long lastCandidate;
+        /** Tick of the last "YouTube moved on, go back" reload (watch-page guard). */
+        long lastGuardReload = -1000;
         /** The page agent's last report (Task 9); NONE while no live page. */
         WallSync.MediaInfo media = WallSync.MediaInfo.NONE;
 
@@ -298,6 +300,11 @@ public final class WallBrowsers {
             if (!target.equals(w.loadedTarget)) {
                 w.view.load(target);
                 w.loadedTarget = target;
+            } else if (BrowserUrls.leftTargetVideo(target, w.view.url()) && tick - w.lastGuardReload > 40) {
+                // YouTube auto-advanced to another video: back to the one
+                // the controller picked (sync then seeks to the timeline)
+                w.lastGuardReload = tick;
+                w.view.load(target);
             }
             if (page.zoomPercent() != w.zoom) {
                 w.view.zoomPercent(page.zoomPercent());

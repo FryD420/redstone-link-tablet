@@ -3,7 +3,9 @@ package com.modpack.linktablet.client.browser;
 import com.modpack.linktablet.LinkTabletMod;
 import com.modpack.linktablet.block.TabletBlockEntity;
 import com.modpack.linktablet.browser.BrowserPage;
+import com.modpack.linktablet.browser.BrowserPlayback;
 import com.modpack.linktablet.browser.WallSync;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -42,7 +44,10 @@ public final class WallSyncDriver {
             if (!(mc.level.getBlockEntity(pos) instanceof TabletBlockEntity be)) return;
             BrowserPage page = be.getBrowserPage();
             if (page.isEmpty()) return;
-            WallSync.SyncState state = new WallSync.SyncState(page.scrollX(), page.scrollY(), true);
+            BrowserPlayback pb = be.getBrowserPlayback();
+            WallSync.MediaTarget media = new WallSync.MediaTarget(pb.playing(),
+                    WallSync.expectedSeconds(pb, Util.getMillis()));
+            WallSync.SyncState state = new WallSync.SyncState(page.scrollX(), page.scrollY(), true, media);
             view.runScript(WallSync.script(AGENT, state.toJson()));
         });
     }

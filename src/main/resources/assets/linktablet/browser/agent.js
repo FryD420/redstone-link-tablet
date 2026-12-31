@@ -83,6 +83,28 @@ window.__linktablet = (function () {
     }));
   }
 
+  // Watch together: follow the wall's timeline. Drift > 1 s re-seeks, at
+  // most every 2 s (WallSync.DRIFT_SEEK_S / SEEK_COOLDOWN_MS). YouTube ads
+  // differ per viewer, so sync waits until an ad is over. playbackRate is
+  // never touched; live streams (no finite duration) only play/pause.
+  var lastSeek = 0;
+  function syncMedia(el, target) {
+    if (!el || !target) return;
+    if (document.querySelector('.ad-showing')) return;
+    if (target.playing && el.paused) {
+      var p = el.play();
+      if (p && p.catch) p.catch(function () { /* the next sync tries again */ });
+    } else if (!target.playing && !el.paused) {
+      el.pause();
+    }
+    if (!isFinite(el.duration)) return;
+    var pos = Math.min(target.pos, el.duration);
+    if (Math.abs(el.currentTime - pos) > 1.0 && Date.now() - lastSeek >= 2000 && !(el.ended && pos >= el.duration - 0.25)) {
+      lastSeek = Date.now();
+      el.currentTime = pos;
+    }
+  }
+
   function sync(state) {
     youtubeFill();
     // walls never open windows (the browser cancels them anyway)
@@ -93,6 +115,7 @@ window.__linktablet = (function () {
     if (state.muted) {
       for (var i = 0; i < list.length; i++) list[i].muted = true;
     }
+    syncMedia(primary(list), state.media);
     report(list);
   }
 

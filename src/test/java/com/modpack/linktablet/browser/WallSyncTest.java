@@ -9,7 +9,23 @@ class WallSyncTest {
 
     @Test
     void stateJsonIsCompactAndOrdered() {
-        assertEquals("{\"sx\":0,\"sy\":240,\"muted\":true}", new WallSync.SyncState(0, 240, true).toJson());
+        assertEquals("{\"sx\":0,\"sy\":240,\"muted\":true}", new WallSync.SyncState(0, 240, true, null).toJson());
+    }
+
+    @Test
+    void stateCarriesTheMediaTarget() {
+        assertEquals("{\"sx\":0,\"sy\":0,\"muted\":true,\"media\":{\"playing\":true,\"pos\":12.5}}",
+                new WallSync.SyncState(0, 0, true, new WallSync.MediaTarget(true, 12.5)).toJson());
+    }
+
+    @Test
+    void noMediaTargetOmitsTheKey() {
+        assertEquals("{\"sx\":0,\"sy\":0,\"muted\":true}", new WallSync.SyncState(0, 0, true, null).toJson());
+    }
+
+    @Test
+    void expectedSecondsFromPlayback() {
+        assertEquals(33.0, WallSync.expectedSeconds(new BrowserPlayback(true, 30_000, 1000), 4000), 1e-9);
     }
 
     @Test

@@ -3,6 +3,8 @@ package com.modpack.linktablet.browser;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 class BrowserUrlsTest {
@@ -69,6 +71,18 @@ class BrowserUrlsTest {
         assertEquals(BrowserUrls.YoutubeForm.WATCH, BrowserUrls.YOUTUBE_FORM);
         assertEquals("https://www.youtube.com/watch?v=jNQXAC9IVRw&t=90s", BrowserUrls.wallTarget("https://youtu.be/jNQXAC9IVRw?t=90"));
         assertEquals("https://example.com/a", BrowserUrls.wallTarget("https://example.com/a"));
+    }
+
+    // Watch page (gate decision): YouTube can auto-advance a wall to the next
+    // video; only a DIFFERENT video counts as leaving (redirects, consent
+    // pages and timestamps don't)
+    @Test
+    void wallLeavesItsVideoOnlyForAnotherVideo() {
+        String target = "https://www.youtube.com/watch?v=jNQXAC9IVRw";
+        assertTrue(BrowserUrls.leftTargetVideo(target, "https://www.youtube.com/watch?v=dQw4w9WgXcQ"));
+        assertFalse(BrowserUrls.leftTargetVideo(target, "https://www.youtube.com/watch?v=jNQXAC9IVRw&t=42s"));
+        assertFalse(BrowserUrls.leftTargetVideo(target, "https://consent.youtube.com/m?continue=x"));
+        assertFalse(BrowserUrls.leftTargetVideo("https://example.com/a", "https://www.youtube.com/watch?v=dQw4w9WgXcQ"));
     }
 
     @Test

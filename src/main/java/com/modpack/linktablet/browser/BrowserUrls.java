@@ -83,6 +83,19 @@ public final class BrowserUrls {
         };
     }
 
+    /**
+     * True when a YouTube wall's page now shows a DIFFERENT video than its
+     * target — YouTube's autoplay can advance a watch page to the next
+     * video, which would desync the wall from what its controller picked.
+     * Redirects, consent pages and timestamps never count.
+     */
+    public static boolean leftTargetVideo(String target, String current) {
+        String want = youtubeVideoId(target);
+        if (want == null) return false;
+        String now = youtubeVideoId(current);
+        return now != null && !now.equals(want);
+    }
+
     /** Console-channel prefix the handheld's page script uses to report a new-window target. */
     public static final String POPUP_PREFIX = "open:";
 
