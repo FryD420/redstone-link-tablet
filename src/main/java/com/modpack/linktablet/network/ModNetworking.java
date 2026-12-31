@@ -235,6 +235,21 @@ public class ModNetworking {
         return holdingWrench(player);
     }
 
+    /**
+     * The ONE permission choke point for browser walls (1.15.0): both
+     * browser payloads, program switches to or from the Browser (GUI Home
+     * and nav, launcher tiles, bezel Home taps) and page-carrying
+     * placements all ask here. The server setting decides who may put
+     * pages at all ({@link com.modpack.linktablet.browser.WallPagePolicy}),
+     * then the screen lock applies as for any config (wrench to edit a
+     * locked wall).
+     */
+    public static boolean mayEditBrowserWall(Player player, TabletBlockEntity controller) {
+        return player instanceof net.minecraft.server.level.ServerPlayer sp
+                && com.modpack.linktablet.browser.WallPagePolicy.mayPutPages(sp)
+                && (!controller.isLocked() || holdingWrench(player));
+    }
+
     // ------------------------------------------------------------------
     // Payload: toggle a signal on/off
     // ------------------------------------------------------------------
@@ -807,10 +822,91 @@ public class ModNetworking {
             TabletBlockEntity controller = be.resolveController();
             if (controller != null) {
                 // byKey sanitizes: unknown keys fall back to the launcher
-                controller.setCurrentProgram(
-                        com.modpack.linktablet.Programs.byKey(payload.programKey()));
+                com.modpack.linktablet.api.TabletProgram next =
+                        com.modpack.linktablet.Programs.byKey(payload.programKey());
+                // Browser walls (1.15.0): switching to or from a page is a
+                // page change, only for those allowed to edit the wall
+                if (com.modpack.linktablet.browser.WallPagePolicy.programChangeNeedsPermission(
+                        controller.currentProgram(), next) && !mayEditBrowserWall(player, controller)) return;
+                controller.setCurrentProgram(next);
             }
         }
+    }
+
+    // ------------------------------------------------------------------
+    // Browser walls (1.15.0): the wall's page and its view (zoom +
+    // scroll), set from the wall's control panel. Block targets only;
+    // the handheld browser is personal and never sends anything.
+    // ------------------------------------------------------------------
+    public record SetBrowserPagePayload(SignalTarget target, String url) implements CustomPacketPayload {
+        public static final Type<SetBrowserPagePayload> TYPE = new Type<>(id("set_browser_page"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, SetBrowserPagePayload> STREAM_CODEC =
+                StreamCodec.composite(
+                        SignalTarget.STREAM_CODEC, SetBrowserPagePayload::target,
+                        ByteBufCodecs.stringUtf8(com.modpack.linktablet.browser.BrowserUrls.MAX_URL),
+                        SetBrowserPagePayload::url,
+                        SetBrowserPagePayload::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    public record SetBrowserViewPayload(SignalTarget target, int zoomPercent, int scrollX, int scrollY)
+            implements CustomPacketPayload {
+        public static final Type<SetBrowserViewPayload> TYPE = new Type<>(id("set_browser_view"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, SetBrowserViewPayload> STREAM_CODEC =
+                StreamCodec.composite(
+                        SignalTarget.STREAM_CODEC, SetBrowserViewPayload::target,
+                        ByteBufCodecs.VAR_INT, SetBrowserViewPayload::zoomPercent,
+                        ByteBufCodecs.VAR_INT, SetBrowserViewPayload::scrollX,
+                        ByteBufCodecs.VAR_INT, SetBrowserViewPayload::scrollY,
+                        SetBrowserViewPayload::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    /** Shared validation for the browser-wall payloads: block target, loaded, in reach, a tablet, its controller, and {@link #mayEditBrowserWall}. Null = ignore silently. */
+    @Nullable
+    static TabletBlockEntity browserWall(Player player, SignalTarget target) {
+        if (!configAllowed(player, target)) return null;
+        if (target.pos().isEmpty()) return null;
+        BlockPos pos = target.pos().get();
+        if (!player.level().isLoaded(pos)) return null;
+        if (tabletDistSqr(player, pos) > MAX_BLOCK_DISTANCE_SQ) return null;
+        if (!(player.level().getBlockEntity(pos) instanceof TabletBlockEntity be)) return null;
+        TabletBlockEntity controller = be.resolveController();
+        if (controller == null || !mayEditBrowserWall(player, controller)) return null;
+        return controller;
+    }
+
+    private static void handleSetBrowserPage(SetBrowserPagePayload payload, IPayloadContext context) {
+        TabletBlockEntity controller = browserWall(context.player(), payload.target());
+        if (controller == null) return;
+        String input = payload.url().trim();
+        if (input.isEmpty()) {
+            controller.setBrowserPage(com.modpack.linktablet.browser.BrowserPage.EMPTY);
+            return;
+        }
+        String url = com.modpack.linktablet.browser.BrowserUrls.normalize(input);
+        if (url == null) return;
+        com.modpack.linktablet.browser.BrowserPage current = controller.getBrowserPage();
+        if (url.equals(current.url())) return;
+        // a new page keeps the wall's zoom and starts at the top
+        int zoom = current.isEmpty() ? com.modpack.linktablet.browser.BrowserPage.DEFAULT_ZOOM : current.zoomPercent();
+        controller.setBrowserPage(new com.modpack.linktablet.browser.BrowserPage(url, zoom, 0, 0));
+    }
+
+    private static void handleSetBrowserView(SetBrowserViewPayload payload, IPayloadContext context) {
+        TabletBlockEntity controller = browserWall(context.player(), payload.target());
+        if (controller == null) return;
+        com.modpack.linktablet.browser.BrowserPage page = controller.getBrowserPage();
+        if (page.isEmpty()) return;
+        controller.setBrowserPage(page.withView(payload.zoomPercent(), payload.scrollX(), payload.scrollY()));
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -858,7 +954,8 @@ public class ModNetworking {
         // "24": 1.12.0 screen lock — SetLockPayload added and every
         // config payload gained the server-side wrench rule (PAIRING
         // BREAK vs 1.11.x).
-        PayloadRegistrar registrar = event.registrar("24");
+        // "25": 1.15.0 browser walls — SetBrowserPagePayload/SetBrowserViewPayload and the browser_page component (PAIRING BREAK vs 1.14.x).
+        PayloadRegistrar registrar = event.registrar("25");
         registrar.playToServer(ToggleSignalPayload.TYPE, ToggleSignalPayload.STREAM_CODEC, ModNetworking::handleToggle);
         registrar.playToServer(MomentarySignalPayload.TYPE, MomentarySignalPayload.STREAM_CODEC, ModNetworking::handleMomentary);
         registrar.playToServer(UpsertSignalPayload.TYPE, UpsertSignalPayload.STREAM_CODEC, ModNetworking::handleUpsert);
@@ -892,6 +989,10 @@ public class ModNetworking {
                 ModNetworking::handlePaintClear);
         registrar.playToServer(SetLockPayload.TYPE, SetLockPayload.STREAM_CODEC,
                 ModNetworking::handleSetLock);
+        registrar.playToServer(SetBrowserPagePayload.TYPE, SetBrowserPagePayload.STREAM_CODEC,
+                ModNetworking::handleSetBrowserPage);
+        registrar.playToServer(SetBrowserViewPayload.TYPE, SetBrowserViewPayload.STREAM_CODEC,
+                ModNetworking::handleSetBrowserView);
     }
 
     /** Mirrors {@link #handleOpenEditMenu}: resolve() carries the whole

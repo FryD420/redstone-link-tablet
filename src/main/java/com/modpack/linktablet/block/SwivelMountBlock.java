@@ -100,6 +100,11 @@ public class SwivelMountBlock extends FaceAttachedHorizontalDirectionalBlock imp
                 level.setBlock(pos, mounted, 3);
                 if (level.getBlockEntity(pos) instanceof TabletBlockEntity be) {
                     be.loadFromItem(stack);
+                    // Browser walls (1.15.0): see TabletItem's placement
+                    be.setBrowserPage(com.modpack.linktablet.browser.WallPagePolicy.pageOnPlacement(
+                            player instanceof net.minecraft.server.level.ServerPlayer sp
+                                    && com.modpack.linktablet.browser.WallPagePolicy.mayPutPages(sp),
+                            be.getBrowserPage()));
                     be.aimAt(player.getEyePosition());
                 }
                 if (!player.getAbilities().instabuild) {

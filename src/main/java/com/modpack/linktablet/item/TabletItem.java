@@ -71,6 +71,12 @@ public class TabletItem extends Item {
             level.setBlock(pos, state, 3);
             if (level.getBlockEntity(pos) instanceof TabletBlockEntity be) {
                 be.loadFromItem(context.getItemInHand());
+                // Browser walls (1.15.0): a page rides the item only into
+                // the hands of someone allowed to put pages on walls
+                be.setBrowserPage(com.modpack.linktablet.browser.WallPagePolicy.pageOnPlacement(
+                        player instanceof net.minecraft.server.level.ServerPlayer sp
+                                && com.modpack.linktablet.browser.WallPagePolicy.mayPutPages(sp),
+                        be.getBrowserPage()));
             }
             level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_PLACE, SoundSource.BLOCKS, 0.8F, 1.0F);
             if (!player.getAbilities().instabuild) {

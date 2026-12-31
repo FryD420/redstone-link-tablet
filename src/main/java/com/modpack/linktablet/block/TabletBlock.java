@@ -394,11 +394,18 @@ public class TabletBlock extends FaceAttachedHorizontalDirectionalBlock implemen
                                 target.getSurfaceW(), target.getSurfaceH());
                 if (tile != null) {
                     if (!level.isClientSide) {
+                        com.modpack.linktablet.api.TabletProgram picked = home.get(tile.index());
                         if (target.isLocked()) {
                             // Program nav is config (spec list)
                             denyClick(level, pos);
+                        } else if (com.modpack.linktablet.browser.WallPagePolicy.programChangeNeedsPermission(
+                                target.currentProgram(), picked)
+                                && !ModNetworking.mayEditBrowserWall(player, target)) {
+                            // Browser walls (1.15.0): putting a page up is
+                            // the wall-page permission's call
+                            denyClick(level, pos);
                         } else {
-                            target.setCurrentProgram(home.get(tile.index()));
+                            target.setCurrentProgram(picked);
                             ModNetworking.playToggleClick(level, null, pos, true);
                         }
                     }
@@ -432,6 +439,11 @@ public class TabletBlock extends FaceAttachedHorizontalDirectionalBlock implemen
                 // meanings.
                 if (!level.isClientSide) {
                     if (target.isLocked()) {
+                        denyClick(level, pos);
+                    } else if (com.modpack.linktablet.browser.WallPagePolicy.programChangeNeedsPermission(
+                            target.currentProgram(), Program.LAUNCHER)
+                            && !ModNetworking.mayEditBrowserWall(player, target)) {
+                        // Browser walls (1.15.0): the page keeps showing
                         denyClick(level, pos);
                     } else {
                         target.setCurrentProgram(Program.LAUNCHER);

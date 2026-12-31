@@ -34,7 +34,10 @@ public class LinkTabletMod {
 
     public static final String MOD_ID = "linktablet";
 
-    public LinkTabletMod(IEventBus modEventBus) {
+    public LinkTabletMod(IEventBus modEventBus, net.neoforged.fml.ModContainer modContainer) {
+        // The mod's first server config (1.15.0): who may put web pages on walls
+        modContainer.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER,
+                com.modpack.linktablet.config.LinkTabletServerConfig.SPEC);
         // Dev-only example addon (jar-excluded, like tools/): exercises
         // the public program API. OPT-IN even in dev (user verdict after
         // testing: it crowds the store shelf) — launch with
