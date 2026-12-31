@@ -39,6 +39,17 @@ class BrowserUrlsTest {
         assertNull(BrowserUrls.normalize("a".repeat(2049)));
     }
 
+    // Review fix 1: the cap is on the URL normalize BUILDS, not on what was
+    // typed. A search or a bare host can grow past MAX_URL, and the panel
+    // would then send a payload its codec refuses (sender disconnected)
+    @Test
+    void builtUrlOverTheCapIsRefused() {
+        assertNull(BrowserUrls.normalize("漢".repeat(230)));          // search: 32 + 230 x 9 = 2102
+        assertNull(BrowserUrls.normalize("a".repeat(2043) + ".com"));     // bare host: 8 + 2047 = 2055
+        String atCap = "a".repeat(2036) + ".com";                        // 8 + 2040 = 2048
+        assertEquals("https://" + atCap, BrowserUrls.normalize(atCap));
+    }
+
     @Test
     void youtubeIdsFromEveryShape() {
         for (String u : new String[]{"https://www.youtube.com/watch?v=jNQXAC9IVRw", "https://youtu.be/jNQXAC9IVRw?t=5",

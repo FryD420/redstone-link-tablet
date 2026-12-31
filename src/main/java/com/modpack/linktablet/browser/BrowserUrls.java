@@ -35,10 +35,20 @@ public final class BrowserUrls {
      * is refused. Order: blank/too long → null; an explicit
      * {@code scheme://} must be http(s) with a host (kept as typed); bare
      * dangerous schemes → null; whitespace → search; {@code localhost}
-     * → plain http; no dot → search; otherwise https.
+     * → plain http; no dot → search; otherwise https. The cap applies to
+     * the URL this BUILDS, not just what was typed: a search grows when
+     * encoded (one CJK character becomes 9) and a bare host gains its
+     * scheme, and a URL over {@link #MAX_URL} would break the payload and
+     * component codecs that carry it.
      */
     @Nullable
     public static String normalize(@Nullable String input) {
+        String url = build(input);
+        return url != null && url.length() <= MAX_URL ? url : null;
+    }
+
+    @Nullable
+    private static String build(@Nullable String input) {
         if (input == null) return null;
         String s = input.trim();
         if (s.isEmpty() || s.length() > MAX_URL) return null;
