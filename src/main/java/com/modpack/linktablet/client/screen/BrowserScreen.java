@@ -17,6 +17,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * The handheld Browser (1.15.0): a full personal web browser filling the
@@ -34,6 +35,8 @@ public class BrowserScreen extends Screen {
     private boolean opened;
     private ChromeEditBox addressBox;
     private BrowserLayout.Handheld layout;
+    /** The pointer was over the page last move — leaving restores the arrow once. */
+    private boolean pointerInPage;
 
     public BrowserScreen(SignalView view) {
         super(Component.translatable("program.linktablet.browser"));
@@ -180,6 +183,55 @@ public class BrowserScreen extends Screen {
     // Toolbar input
     // ------------------------------------------------------------------
 
+    private boolean inPage(double mouseX, double mouseY) {
+        return page != null && layout.viewport().contains(mouseX, mouseY);
+    }
+
+    private int pageX(double mouseX) {
+        return BrowserLayout.toBrowserPx(mouseX, layout.viewport().x(), guiScale());
+    }
+
+    private int pageY(double mouseY) {
+        return BrowserLayout.toBrowserPx(mouseY, layout.viewport().y(), guiScale());
+    }
+
+    private static int glfwMods() {
+        return (hasShiftDown() ? GLFW.GLFW_MOD_SHIFT : 0)
+                | (hasControlDown() ? GLFW.GLFW_MOD_CONTROL : 0)
+                | (hasAltDown() ? GLFW.GLFW_MOD_ALT : 0);
+    }
+
+    @Override
+    public void mouseMoved(double mouseX, double mouseY) {
+        if (inPage(mouseX, mouseY)) {
+            page.mouseMove(pageX(mouseX), pageY(mouseY));
+            pointerInPage = true;
+        } else if (pointerInPage) {
+            // a page's cursor (hand, I-beam, cursor:none) must not follow
+            // the player into the toolbar: restore the arrow once
+            long window = minecraft.getWindow().getWindow();
+            GLFW.glfwSetInputMode(window, GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_NORMAL);
+            GLFW.glfwSetCursor(window, 0L);
+            pointerInPage = false;
+        }
+        super.mouseMoved(mouseX, mouseY);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (page != null) page.mouseRelease(pageX(mouseX), pageY(mouseY), button);
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (inPage(mouseX, mouseY)) {
+            page.mouseWheel(pageX(mouseX), pageY(mouseY), scrollY, glfwMods());
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         // Standalone EditBox (no widget registration): vanilla's
@@ -189,7 +241,12 @@ public class BrowserScreen extends Screen {
             addressBox.setFocused(true);
             return true;
         }
-        if (addressBox.isFocused()) addressBox.setFocused(false);
+        if (addressBox.isFocused()) addressBox.setFocused(false);   // no commit
+        if (inPage(mouseX, mouseY)) {
+            page.focus(true);
+            page.mousePress(pageX(mouseX), pageY(mouseY), button);
+            return true;
+        }
         if (button == 0) {
             if (layout.slot(0).contains(mouseX, mouseY)) {
                 UISounds.tick(1.2F);
@@ -215,19 +272,40 @@ public class BrowserScreen extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (keyCode == 256) return super.keyPressed(keyCode, scanCode, modifiers); // ESC closes
-        if (addressBox.isFocused() && (keyCode == 257 || keyCode == 335)) {   // Enter / numpad Enter
-            commitAddress();
+        if (keyCode == 256) return super.keyPressed(keyCode, scanCode, modifiers); // ESC closes, never forwarded
+        if (addressBox.isFocused()) {
+            if (keyCode == 257 || keyCode == 335) {   // Enter / numpad Enter
+                commitAddress();
+                return true;
+            }
+            addressBox.keyPressed(keyCode, scanCode, modifiers);
+            return true;   // typing never reaches vanilla keys
+        }
+        if (page != null) {
+            // every key goes to the page — E, T, F3 never reach vanilla while typing in a page
+            page.keyPress(keyCode, scanCode, modifiers);
             return true;
         }
-        if (addressBox.keyPressed(keyCode, scanCode, modifiers)) return true;
-        if (addressBox.isFocused()) return true;   // typing never reaches vanilla keys
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     @Override
+    public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
+        if (keyCode == 256 || addressBox.isFocused()) return super.keyReleased(keyCode, scanCode, modifiers);
+        if (page != null) {
+            page.keyRelease(keyCode, scanCode, modifiers);
+            return true;
+        }
+        return super.keyReleased(keyCode, scanCode, modifiers);
+    }
+
+    @Override
     public boolean charTyped(char codePoint, int modifiers) {
-        if (addressBox.charTyped(codePoint, modifiers)) return true;
+        if (addressBox.isFocused()) return addressBox.charTyped(codePoint, modifiers);
+        if (page != null) {
+            if (codePoint != 0) page.charTyped(codePoint, modifiers);
+            return true;
+        }
         return super.charTyped(codePoint, modifiers);
     }
 

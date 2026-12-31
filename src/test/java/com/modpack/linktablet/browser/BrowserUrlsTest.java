@@ -49,6 +49,20 @@ class BrowserUrlsTest {
         assertNull(BrowserUrls.youtubeVideoId("https://www.youtube.com/watch?v=short"));
     }
 
+    // Popups (spike S8 + gate decision): JCEF cancels every popup of an
+    // off-screen browser, so the handheld's page script reports new-window
+    // targets as "open:<absolute url>" and only real web pages load in place
+    @Test
+    void popupTargetsOpenInPlaceOnlyForWebPages() {
+        assertEquals("https://example.com/a?b=1", BrowserUrls.popupTarget("open:https://example.com/a?b=1"));
+        assertEquals("http://localhost:8080/", BrowserUrls.popupTarget("open:http://localhost:8080/"));
+        for (String s : new String[]{"open:javascript:alert(1)", "open:file:///C:/Users", "open:data:text/html,hi",
+                "open:example.com", "open:", "{\"m\":true}", "https://example.com", "open:https://" + "a".repeat(2048)}) {
+            assertNull(BrowserUrls.popupTarget(s), s);
+        }
+        assertNull(BrowserUrls.popupTarget(null));
+    }
+
     @Test
     void startTimes() {
         assertEquals(90, BrowserUrls.youtubeStartSeconds("https://youtu.be/x?t=90"));

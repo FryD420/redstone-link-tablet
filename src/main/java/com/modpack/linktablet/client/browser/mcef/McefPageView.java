@@ -2,7 +2,9 @@ package com.modpack.linktablet.client.browser.mcef;
 
 import com.cinemamod.mcef.MCEFBrowser;
 import com.modpack.linktablet.LinkTabletMod;
+import com.modpack.linktablet.browser.BrowserUrls;
 import com.modpack.linktablet.client.browser.BrowserTexture;
+import com.modpack.linktablet.client.browser.PageScripts;
 import com.modpack.linktablet.client.browser.PageView;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
@@ -44,10 +46,18 @@ final class McefPageView implements PageView {
     void onMainFrameLoaded() {
         loadedOnce = true;
         applyZoom();
+        // handheld popups open in place (JCEF cancels off-screen popups natively)
+        if (kind == Kind.HANDHELD) runScript(PageScripts.HANDHELD_POPUPS);
     }
 
     /** A {@code linktablet:}-prefixed console line from this page (prefix stripped). */
     void onConsoleLine(String body) {
+        if (body.startsWith(BrowserUrls.POPUP_PREFIX)) {
+            // only the handheld follows popups; a wall page never navigates itself
+            String target = kind == Kind.HANDHELD ? BrowserUrls.popupTarget(body) : null;
+            if (target != null) load(target);
+            return;
+        }
         Consumer<String> sink = consoleSink;
         if (sink != null) sink.accept(body);
     }

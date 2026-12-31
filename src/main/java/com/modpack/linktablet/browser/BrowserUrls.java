@@ -58,6 +58,25 @@ public final class BrowserUrls {
         return "https://" + s;
     }
 
+    /** Console-channel prefix the handheld's page script uses to report a new-window target. */
+    public static final String POPUP_PREFIX = "open:";
+
+    /**
+     * Where a handheld popup opens IN PLACE (1.15.0): JCEF cancels every
+     * popup of an off-screen browser natively (spike S8), so the handheld's
+     * page script reports {@code target=_blank} links and
+     * {@code window.open} calls as {@code "open:<absolute url>"}. Only
+     * absolute http(s) addresses that pass {@link #normalize} are honoured.
+     */
+    @Nullable
+    public static String popupTarget(@Nullable String consoleBody) {
+        if (consoleBody == null || !consoleBody.startsWith(POPUP_PREFIX)) return null;
+        String url = consoleBody.substring(POPUP_PREFIX.length()).trim();
+        String lower = url.toLowerCase(Locale.ROOT);
+        if (!lower.startsWith("http://") && !lower.startsWith("https://")) return null;
+        return normalize(url);
+    }
+
     private static String search(String words) {
         return SEARCH_PREFIX + URLEncoder.encode(words, StandardCharsets.UTF_8);
     }
