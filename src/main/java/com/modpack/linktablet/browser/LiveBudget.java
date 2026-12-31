@@ -67,4 +67,17 @@ public final class LiveBudget {
         }
         return live;
     }
+
+    /**
+     * Which open browsers freeze now: EVERY one outside the live set — not
+     * only candidates that lost their place, but walls that dropped out of
+     * the candidates while still open (left behind by a teleport or fast
+     * flight, neither scanned nor rendered), or more than
+     * {@link #MAX_LIVE} would run until they expired.
+     */
+    public static Set<Long> toFreeze(Set<Long> withViews, Set<Long> live) {
+        Set<Long> out = new HashSet<>(withViews);
+        out.removeAll(live);
+        return out;
+    }
 }

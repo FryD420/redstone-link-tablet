@@ -222,18 +222,25 @@ public final class WallBrowsers {
             walls.put(key, be);
         }
 
-        // 3. Apply the budget
+        // 3. Apply the budget: freeze EVERY open browser outside the live
+        //    set first (a wall left behind by a teleport is no candidate
+        //    any more, but its browser is still open), then open the rest
         Set<Long> live = LiveBudget.select(candidates, pinned);
+        Set<Long> withViews = new HashSet<>();
+        for (Wall w : WALLS.values()) {
+            if (w.view != null) withViews.add(w.key);
+        }
+        for (long key : LiveBudget.toFreeze(withViews, live)) {
+            Wall w = WALLS.get(key);
+            freeze(w);
+            w.wasLive = false;
+        }
         boolean engineReady = BrowserEngines.get().status() == BrowserStatus.READY;
         for (LiveBudget.Candidate c : candidates) {
             Wall w = WALLS.computeIfAbsent(c.key(), Wall::new);
             w.lastCandidate = tick;
             boolean isLive = live.contains(c.key());
-            if (isLive && w.view == null && engineReady) {
-                open(w, walls.get(c.key()));
-            } else if (!isLive && w.view != null) {
-                freeze(w);
-            }
+            if (isLive && w.view == null && engineReady) open(w, walls.get(c.key()));
             w.wasLive = isLive;
         }
 

@@ -38,6 +38,18 @@ class LiveBudgetTest {
         assertEquals(Set.of(9L, 1L, 2L, 3L), LiveBudget.select(c, 9));
     }
 
+    // Review fix 4: a wall left behind fast (a teleport, fast flight) drops
+    // out of the candidates while its browser is still open. It must freeze
+    // on this pass, not 100 ticks later, or more than 4 run live
+    @Test
+    void openViewsOutsideTheLiveSetFreezeEvenWhenNoLongerCandidates() {
+        var near = List.of(new Candidate(1, 5, false), new Candidate(2, 6, false), new Candidate(3, 7, false),
+                new Candidate(4, 8, false));
+        Set<Long> live = LiveBudget.select(near, -1);
+        assertEquals(Set.of(9L), LiveBudget.toFreeze(Set.of(1L, 9L), live));   // 9: neither scanned nor seen now
+        assertTrue(LiveBudget.toFreeze(Set.of(1L, 2L), live).isEmpty());
+    }
+
     @Test
     void unrenderedNearbyWallStaysACandidate() {
         assertTrue(LiveBudget.candidates(Set.of(7L), Map.of(), 1000).contains(7L));
