@@ -178,12 +178,12 @@ right spot, lock with a lever.
 ## 🖥️ One screen, many tablets
 
 Mount tablets side by side and they **merge into one big display, up to
-4 wide by 3 tall**: a single continuous glass panel, no seams. Signals spread
+16 wide by 9 tall**: a single continuous glass panel, no seams. Signals spread
 across the whole surface at bigger tiles, taps and click-and-slide work
 anywhere on the glass — and every merged tablet raises the signal cap by
-another 32. Dye the lead tablet and the whole frame dyes.
+another 32, up to 384. Dye the lead tablet and the whole frame dyes.
 
-<p align="center"><strong style="color:#f2c94c; font-size:1.3em;">🧮 A 4×3 wall = 12 merged tablets — 384 signals on one screen</strong></p>
+<p align="center"><strong style="color:#f2c94c; font-size:1.3em;">🧮 Up to 16×9 = 144 tablets in one screen — and up to 384 signals on it</strong></p>
 
 Merging is always safe — every tablet keeps its own signals and gets them back
 the moment it's split off — and always your choice: a **chain-link button**
@@ -211,6 +211,22 @@ a placed tablet's GUI can change its channel — same trust rules as its
 signals.
 
 ![A cozy cabin room with a merged tablet wall streaming live Twitch chat — colored usernames scrolling down the glass while a player sits watching](https://raw.githubusercontent.com/FryD420/redstone-link-tablet/main/docs/images/chat-wall.png)
+
+---
+
+## 🌐 A web browser on your tablet
+
+Browse the web right on your tablet — search, click links, watch videos. Put
+a page on a placed tablet or a merged wall and everyone nearby sees it: a
+giant billboard, or a video you and your friends watch together, in sync, with
+sound that comes from the wall itself. Whoever sets a wall up runs it from its
+control panel; everyone else gets a view-only panel. On servers only admins
+can put pages on walls unless the server owner allows everyone, and every
+player can hide wall pages with one switch.
+
+The browser uses the free **MCEF** mod (client-side only). Without it,
+everything else works exactly the same and the Browser shows a small "Needs
+MCEF" note.
 
 ---
 
@@ -295,6 +311,9 @@ in an item frame, keeps transmitting right from where it lies.
 - **Twitch Chat is client-side and optional** — anonymous and read-only,
   connected only while chat is on a screen; nothing sent, nothing stored, and
   it does nothing at all on the server side.
+- **Browser needs MCEF** (optional, client-side only): install MCEF 2.1.6+ for
+  1.21.1 to browse and watch videos (YouTube, WebM and MP4 all play); servers
+  don't need it.
 - MIT licensed, free to use in any modpack.
 
 ---

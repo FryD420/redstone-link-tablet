@@ -3,15 +3,33 @@
 Project facts, build setup, gotchas, and the release process live in `CLAUDE.md`
 at the repo root (auto-loaded every Claude session).
 
-## ▶ START HERE next session (state as of 2026-12-30 — 1.15.0 browser: code complete through Task 15, Stage 3 gate next)
+## ▶ START HERE next session (state as of 2026-12-30 — 1.15.0 browser: code + docs complete, gates passed, RELEASE TEST next)
 
-- **Build state:** Tasks 1-15 committed on `tablet-browser` (handheld
+- **Build state:** Tasks 1-16 committed on `tablet-browser` (handheld
   browser, 16×9 walls, browser walls + control panel, watch together,
-  wall sound); `./gradlew build` green with 73 JUnit tests. **Owed before
-  Task 16:** the dev runs every stage gate asked for (they waited out a
-  running game): `runServer` boot gates, the RCON 16×9 and LegacyGrid
-  checks, a client smoke run, then the Stage 3 gate with Joe (headphones,
-  two clients). Then Task 16 (docs) and the release test (Task 17).
+  wall sound, docs); `./gradlew build` green with 79 JUnit tests. NOT
+  merged, tagged or uploaded. **Next: Task 17, the release test with
+  Joe** (single-player dev pass + two-client test from the plan), then
+  his modpack test of `build/libs/linktablet-1.15.0.jar`.
+- **Gates (2026-12-30):** dev runs — `runServer` boots clean with and
+  without browser code paths (boot grep 0); RCON: a 16×9 wall merges, a
+  17th column dissolves it, removing it re-merges; the browser NBT
+  round-trips and an unsafe page is dropped on load; a real 1.14.0
+  world (`run/saves/LegacyGrid`, pristine copy
+  `run/LegacyGrid-1.14.0-pristine`) keeps its 5×3 grid separate until
+  one tablet is broken and re-placed, then the whole 5×3 merges (the
+  4×3 wall unchanged). A scripted client check (throwaway harness,
+  never committed) passed the wall, panel scroll/zoom, YouTube
+  play/pause/seek and every handheld row, and the "Needs MCEF" notices
+  without MCEF. **Stage 3 with Joe (two clients, headphones): steps 1-9
+  OK** ("it works great. This is crazy" on wall sound); step 10 (a
+  YouTube ad, then catch-up) was not observed — no ad played all
+  session — so ad catch-up rests on the agent simulation
+  (`.ad-showing` skips sync; the next sync re-seeks).
+- **Fixes found during the gates:** the panel's zoom click and wheel
+  scroll could undo each other on a slow link (`PanelView`); the
+  readout ran past the end of a finished video and Play didn't restart
+  it (`BrowserLayout.timeLabel`/`playRestarts`).
 
 - **What:** Link Tablet **1.15.0**, the Browser app + browser walls on
   optional MCEF, plus the merged-wall cap raised to 16×9. Spec and plan

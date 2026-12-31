@@ -1,5 +1,63 @@
 # Changelog
 
+## 1.15.0 — (unreleased)
+
+### Added
+- **A web browser on your tablet.** Get the new Browser app from the App
+  Store and you have a real web browser in your hand: search, click
+  links, type into pages, go back and forward, reload, and watch videos
+  with sound. It's personal — nothing you browse goes to anyone else —
+  and closing the tablet stops it. Links that try to open a new window
+  open right in the same view, and a little eye button hides every wall
+  page for you if you'd rather not see them.
+- **Web pages on walls.** Switch a placed tablet or a merged wall to the
+  Browser and it becomes a big screen everyone nearby sees — a
+  billboard, a map, a website. Clicking the wall opens its control
+  panel: whoever runs the wall picks the page, zooms it and scrolls it,
+  and every viewer sees exactly the same spot. Everyone else gets a
+  view-only panel.
+- **Watch together.** Play, pause and jump through a video from the
+  wall's panel and every viewer's copy follows in step. Someone who
+  walks up late joins at the current moment, and anyone who falls
+  behind catches back up. YouTube links play on walls too (each player
+  may still see their own ads, and catches up once an ad is over).
+- **Sound from the wall.** A wall's video sounds like it comes from the
+  wall: full volume up close, fading to silence 48 blocks away, and
+  from your left or right depending on where the wall is. It follows
+  your Master and Jukebox/Note Blocks volume sliders and goes quiet in
+  the pause menu.
+- **Walls run live up close.** Walls within about 48 blocks run live
+  (the four nearest at most); farther walls freeze on their last
+  picture and go quiet, so a street full of billboards won't slow your
+  game down.
+- **A server setting for wall pages.** Who may put web pages on walls is
+  up to the server: `wallPages` in `config/linktablet-server.toml`,
+  either `OPERATORS` (the default — server operators, plus the owner of
+  a singleplayer world) or `EVERYONE`. After that the screen lock works
+  as usual: a locked wall needs a wrench to change. A page-carrying
+  tablet placed by someone who isn't allowed loses its page.
+- **"Needs MCEF".** The browser uses the free MCEF mod on each player's
+  computer. Without it, the Browser and page walls show a small "Needs
+  MCEF" note and everything else works exactly as before.
+
+### Changed
+- **Bigger walls:** merged tablet walls can now be up to 16 wide and 9
+  tall (up from 4 by 3). If you built a tablet grid bigger than 4 by 3
+  before this update, its tablets stayed separate screens — they'll
+  join into one big screen the next time you place or break a tablet in
+  that grid. Want them to stay separate? Use the chain-link button on
+  each tablet.
+- The signal limit on a merged wall stays at 384 (the old 4 by 3
+  maximum), so no existing wall changes. Big walls can also be reached
+  from any corner: the GUI, sliders and taps measure to the tablet
+  you're standing at, not the wall's corner. Paint fits 16-wide walls on
+  screen.
+- Network protocol version 26, plus a new piece of tablet data (the
+  wall's page), so **1.15.0 pairs only with 1.15.0** — update your
+  server and all clients together. MCEF is optional and only needed on
+  players' computers; servers don't need it. Worlds and tablets from
+  1.14.0 load untouched.
+
 ## 1.14.0 — 2026-08-24
 
 ### Added

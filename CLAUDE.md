@@ -29,6 +29,25 @@ apps→signals rename (2026-07-27) covered code, wire ids (registrar
   credentials are in local Claude memory, not in this repo.
 - Version lives only in `gradle.properties` (`mod_version`); mods.toml gets it
   via Gradle expansion.
+- `./gradlew test` (also part of `build`) runs the JUnit 5 suite
+  (`src/test/java`): PURE logic only — Minecraft value types (Vec3,
+  BlockPos, CompoundTag/NbtOps, Codec) are fine; registries, Bootstrap,
+  blocks/BEs and client classes are not (no FML boot). Logic worth
+  testing lives in classes that extend nothing from Minecraft
+  (`SurfaceRules`, `browser/*`, `PaintCanvas.cellPx`).
+- MCEF (Browser, 1.15.0) dev convention: the jar
+  (`mcef-neoforge-2.1.6-1.21.1.jar`, Modrinth version id `euXLgkSB`)
+  lives in `run/mods-off/` and moves into `run/mods/` only for MCEF
+  client sessions — `run/` is shared with `runServer`, which must stay
+  production-shaped (no MCEF). The first MCEF client run downloads
+  Chromium (~119 MB) into `build/mcef-libraries`; `clean` wipes it.
+- Two-client test (browser walls): `runServer` (MCEF in `run/mods-off`),
+  then `runClientA` (player Dev, op) and `runClientB` (Dev2, not op).
+  Both have their own game dirs (`runs/clientA|B`, MCEF jar in each
+  `mods/`), share one natives download via `runs/build`, and join
+  `localhost:25565` by themselves. NeoForge 21.1 writes server configs
+  to `run/config/linktablet-server.toml` (`<world>/serverconfig/` only
+  holds per-world overrides).
 
 ## Technical gotchas
 
@@ -389,6 +408,76 @@ apps→signals rename (2026-07-27) covered code, wire ids (registrar
   ticks — harmless for power (Create max-wins) but a Monitor snapshot
   can briefly show two rows for one tablet; this remains inherent to
   the sweep cadence, not a bug.
+
+- Browser (1.15.0): MCEF is OPTIONAL and client-only. Only
+  `client/browser/mcef/` (`McefEngine`, `McefPageView`) may name
+  `com.cinemamod.*`/`org.cef.*` types (fields, signatures, lambdas,
+  catches); everything else talks to `BrowserEngine`/`PageView`.
+  `BrowserEngines` binds `McefEngine` BY NAME (`findConstructor`,
+  explicit MethodType — the 1.10.2 BIND RULE), self-disables to
+  MISSING/FAILED notices on any Throwable, and is touched in client
+  setup so its `MCEF.scheduleForInit` listener exists before MCEF
+  initializes (late listeners are dropped). MCEF's jar is inert on
+  servers but `ModList.isLoaded("mcef")` is true there — never a common
+  signal; dedicated servers never load `client/browser/**`. JCEF hooks
+  are single-slot and first-wins: we claim NONE. Never the audio hook
+  (its a78e832 packet handler mallocs per packet and never frees —
+  wall sound goes through the page's own Web Audio instead, D1), and
+  not the life-span (popup) slot: JCEF cancels every popup of an
+  off-screen browser natively before Java sees it (spike S8; claiming
+  the slot would also route every browser's `doClose` through us). So
+  handheld popups open IN PLACE via `PageScripts.HANDHELD_POPUPS`
+  (injected on each main-frame load; `linktablet:open:<url>` over the
+  console channel, honoured only through `BrowserUrls.popupTarget`),
+  and walls drop those lines. CLOSE RULE: swap in a no-op cursor
+  listener before `close()` — MCEF's default answers close with
+  `glfwSetInputMode(NORMAL)`, releasing a captured mouse (spike S7).
+  `BrowserTexture` wraps MCEF's GL id (never generates or deletes it)
+  and forces LINEAR in `setFilter` (RenderType.text asks for nearest);
+  a wall page is ONE quad on `RenderType.text(texture)` inside the text
+  pass, inset `BrowserViewport.INSET_TEXELS`. `BrowserViewport` derives
+  the page's pixel size from the surface (same for every viewer, so
+  scroll positions agree). `PageView.snapshot()` reads the REAL GL
+  texture size before `downloadTexture` (MCEF reallocates after a
+  resize). Wall lifecycle is `WallBrowsers` + `LiveBudget`: live <= 48
+  blocks, frozen > 52, at most 4 live (nearest; the open panel's wall
+  pinned — by key match, packed BlockPos is negative west of x=0),
+  released after 100 ticks unseen, <= 16 half-size frozen stills;
+  candidates come from a chunk scan (walls behind you stay live) plus
+  renderer touches (Sable plots). The page agent
+  (`assets/linktablet/browser/agent.js`) is read from the CLASSPATH
+  only, never the ResourceManager (no resource pack can swap it); it
+  scrolls, follows the timeline (drift > 1 s re-seeks, 2 s cooldown,
+  skipped while `.ad-showing`, live streams play/pause only), mixes
+  sound per viewer (`WallAudioMix`: linear fade to 0 at 48, pan x0.8,
+  Master x Jukebox sliders, 0 when paused) and reports media + max
+  scroll; `PageScripts.WALL_HUSH` mutes wall media until the agent has
+  wired it (no full-volume blip). YouTube: walls load the WATCH page
+  (embeds sat at 0:00 without a referrer, spike S3); the agent makes
+  the player fill the wall and `WallBrowsers` sends a wall that YouTube
+  auto-advanced back to its video (`BrowserUrls.leftTargetVideo`).
+  Timeline clock rule (`BrowserPlayback`): positions are written AT
+  SEND/SAVE TIME and every reader anchors them to its own monotonic
+  clock — never send clock values. `ModNetworking.mayEditBrowserWall`
+  is the ONE choke point (both page payloads, the playback payload,
+  program switches to/from Browser incl. launcher tiles and bezel Home
+  taps, page-carrying placements): the `wallPages` server config
+  (OPERATORS default; the singleplayer owner always counts), then the
+  lock + wrench rule. The panel's sends go through `PanelView` (pending
+  zoom/scroll laid over the synced page, so a zoom click and a wheel
+  scroll in flight never undo each other). Frozen disk forms:
+  component + BE NBT `browser_page` `{url, zoom, scroll_x, scroll_y}`,
+  BE NBT `browser_playback` `{playing, pos_ms}` (block-only), both
+  never written empty/idle. Client pref `browser.wallPages` (default
+  on) hides AND silences wall pages. Registrar "24" -> "25" -> "26":
+  1.15.0 pairs only with 1.15.0.
+- Merged walls up to 16×9 (1.15.0): `SurfaceRules` owns the cap
+  (16×9), the scanner walk guard (576) and the wall signal cap (384,
+  the old 4×3 maximum); reach is measured to the NEAREST member
+  (`TabletBlockEntity.reachDistSqr`, used by every payload range check,
+  the Monitor and pinned windows). Oversized pre-1.15.0 grids merge on
+  their next place/break, never on load (D3). Paint cells may shrink to
+  1 px (`PaintCanvas.cellPx`) so a 16-wide canvas fits the GUI.
 
 ## Release process
 
