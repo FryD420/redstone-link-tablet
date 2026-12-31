@@ -359,7 +359,7 @@ public final class WallBrowsers {
 
     private static void releaseSnapshot(Wall w) {
         if (w.snapshot != null) {
-            Minecraft.getInstance().getTextureManager().release(w.snapshot);
+            BrowserTextures.release(w.snapshot);
             w.snapshot = null;
         }
     }

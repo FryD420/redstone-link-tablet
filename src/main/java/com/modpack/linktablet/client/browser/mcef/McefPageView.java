@@ -1,9 +1,9 @@
 package com.modpack.linktablet.client.browser.mcef;
 
 import com.cinemamod.mcef.MCEFBrowser;
-import com.modpack.linktablet.LinkTabletMod;
 import com.modpack.linktablet.browser.BrowserUrls;
 import com.modpack.linktablet.client.browser.BrowserTexture;
+import com.modpack.linktablet.client.browser.BrowserTextures;
 import com.modpack.linktablet.client.browser.PageScripts;
 import com.modpack.linktablet.client.browser.PageView;
 import com.mojang.blaze3d.platform.NativeImage;
@@ -21,8 +21,6 @@ import java.util.function.Consumer;
 
 /** One MCEF browser behind the engine-neutral {@link PageView} (1.15.0). */
 final class McefPageView implements PageView {
-
-    private static int serial;
 
     private final McefEngine engine;
     private final MCEFBrowser browser;
@@ -157,9 +155,7 @@ final class McefPageView implements PageView {
     public ResourceLocation texture() {
         if (!ready()) return null;
         if (texture == null) {
-            texture = ResourceLocation.fromNamespaceAndPath(LinkTabletMod.MOD_ID, "browser/page_" + (serial++));
-            Minecraft.getInstance().getTextureManager()
-                    .register(texture, new BrowserTexture(() -> browser.getRenderer().getTextureID()));
+            texture = BrowserTextures.registerPage(new BrowserTexture(() -> browser.getRenderer().getTextureID()));
         }
         return texture;
     }
@@ -258,10 +254,7 @@ final class McefPageView implements PageView {
         NativeImage half = new NativeImage(Math.max(1, w / 2), Math.max(1, h / 2), false);
         full.resizeSubRectTo(0, 0, w, h, half);
         full.close();
-        ResourceLocation location = ResourceLocation.fromNamespaceAndPath(LinkTabletMod.MOD_ID,
-                "browser/frozen_" + (serial++));
-        Minecraft.getInstance().getTextureManager().register(location, new DynamicTexture(half));
-        return location;
+        return BrowserTextures.registerStill(new DynamicTexture(half));
     }
 
     @Override
@@ -278,7 +271,7 @@ final class McefPageView implements PageView {
             GLFW.glfwSetCursor(Minecraft.getInstance().getWindow().getWindow(), 0L);
         }
         if (texture != null) {
-            Minecraft.getInstance().getTextureManager().release(texture);
+            BrowserTextures.release(texture);
             texture = null;
         }
         browser.close();

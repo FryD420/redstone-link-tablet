@@ -434,6 +434,9 @@ apps→signals rename (2026-07-27) covered code, wire ids (registrar
   `glfwSetInputMode(NORMAL)`, releasing a captured mouse (spike S7).
   `BrowserTexture` wraps MCEF's GL id (never generates or deletes it)
   and forces LINEAR in `setFilter` (RenderType.text asks for nearest);
+  page and still texture NAMES are reused slots — register and release
+  only through `BrowserTextures` (RenderType.text memoizes one render
+  type per name forever, so a fresh name per view leaked all session);
   a wall page is ONE quad on `RenderType.text(texture)` inside the text
   pass, inset `BrowserViewport.INSET_TEXELS`. `BrowserViewport` derives
   the page's pixel size from the surface (same for every viewer, so

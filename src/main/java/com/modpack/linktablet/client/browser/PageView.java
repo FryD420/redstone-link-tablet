@@ -78,9 +78,10 @@ public interface PageView {
     void onConsole(java.util.function.Consumer<String> sink);
 
     /**
-     * A half-size still of the current frame, registered as a new texture
-     * ({@code linktablet:browser/frozen_<n>}) — the frozen wall's picture.
-     * Null when there's no frame yet. The CALLER releases it.
+     * A half-size still of the current frame, registered under a reused
+     * still name ({@link BrowserTextures#registerStill}) — the frozen
+     * wall's picture. Null when there's no frame yet. The CALLER releases
+     * it, through {@link BrowserTextures#release}.
      */
     @Nullable
     ResourceLocation snapshot();
