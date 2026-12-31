@@ -3,14 +3,41 @@
 Project facts, build setup, gotchas, and the release process live in `CLAUDE.md`
 at the repo root (auto-loaded every Claude session).
 
-## ▶ START HERE next session (state as of 2026-12-30 — 1.15.0 browser: code + docs complete, gates passed, RELEASE TEST next)
+## ▶ START HERE next session (state as of 2026-12-30 — 1.15.0 browser: code + docs complete, gates passed, review fixes in, RELEASE TEST next)
 
-- **Build state:** Tasks 1-16 committed on `tablet-browser` (handheld
-  browser, 16×9 walls, browser walls + control panel, watch together,
-  wall sound, docs); `./gradlew build` green with 79 JUnit tests. NOT
-  merged, tagged or uploaded. **Next: Task 17, the release test with
-  Joe** (single-player dev pass + two-client test from the plan), then
-  his modpack test of `build/libs/linktablet-1.15.0.jar`.
+- **Build state:** Tasks 1-16 plus the review fix pass committed on
+  `tablet-browser` (handheld browser, 16×9 walls, browser walls +
+  control panel, watch together, wall sound, docs); `./gradlew build`
+  green with 89 JUnit tests. NOT merged, tagged or uploaded. **Next:
+  Task 17, the release test with Joe** (single-player dev pass +
+  two-client test from the plan), then his modpack test of
+  `build/libs/linktablet-1.15.0.jar`.
+- **Review fix pass (2026-12-30, verdict "ready with fixes"; all seven
+  findings verified in the code, each fixed test-first, one commit
+  each, f021df6..e39f366):** (1) `BrowserUrls.normalize` caps the URL it
+  BUILDS (a long search or host had disconnected the panel's sender);
+  (2) the wall sound guard `guard.js` runs in EVERY frame (cross-site
+  iframes and later frames included): media start silent and play only
+  through the mix, `volume`/`muted` are virtual, page Web Audio fades
+  too — checked in headless Chrome (pre-fix scripts 11 FAIL, guard
+  13/13) and in a real MCEF dev client (every frame got the guard and
+  followed the mix: 0.59 at 8 blocks, 0.34 at 25, 0 at 50; YouTube
+  still plays); (3) browser texture names are reused slots
+  (`BrowserTextures`); (4) every open wall browser outside the live set
+  freezes at once (a teleport no longer leaves a fifth one running);
+  (5) the saved `browser_page` url is capped at 2048 like the network
+  form; (6) `GuardedEngine` turns a `LinkageError` from a future MCEF
+  into the "couldn't start" notice instead of a crash — the mods.toml
+  range stays `[2.1.6,)` on purpose (a cap would stop the game starting
+  for anyone with a newer MCEF); (7) config folder + pause wording
+  (the CHANGELOG now says walls go quiet "when you pause a
+  single-player game"). Still uncovered by the guard, and said so in
+  CLAUDE.md and the CHANGELOG: a page deliberately built to dodge it,
+  and sound a frame starts before its guard lands; nothing from a wall
+  is heard past 52 blocks either way. The page checks
+  (`tools/wall-audio/run.py old|new`, `tools/agent_sim.js`) live with
+  the plan's local SDD notes, not in git — re-run them after any
+  `guard.js`/`agent.js` change.
 - **Gates (2026-12-30):** dev runs — `runServer` boots clean with and
   without browser code paths (boot grep 0); RCON: a 16×9 wall merges, a
   17th column dissolves it, removing it re-merges; the browser NBT
