@@ -97,11 +97,14 @@ public class ModNetworking {
      * Payload range check, Sable-aware (1.10.1): a physicalized tablet's
      * pos is plot-space while the player is world-space — localize the
      * eye first or every payload for a vehicle tablet fails validation.
-     * Identity (and free) for normal tablets.
+     * Identity (and free) for normal tablets. Merged walls (1.15.0) measure
+     * to the nearest member ({@link TabletBlockEntity#reachDistSqr}), so a
+     * player at the far corner of a 16×9 wall is still in reach.
      */
     private static double tabletDistSqr(Player player, BlockPos pos) {
         net.minecraft.world.phys.Vec3 eye = com.modpack.linktablet.compat.SableCompat
                 .localizeNear(player.level(), pos, player.getEyePosition());
+        if (player.level().getBlockEntity(pos) instanceof TabletBlockEntity be) return be.reachDistSqr(eye);
         return eye.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
     }
 
@@ -114,8 +117,8 @@ public class ModNetworking {
                     > MAX_BLOCK_DISTANCE_SQ) return null;
             if (!(player.level().getBlockEntity(pos) instanceof TabletBlockEntity clicked)) return null;
             // Merged surfaces: edits land on the controller (a stale
-            // client may still target a part; the controller is at most
-            // 3 blocks further — inside the distance budget's slack)
+            // client may still target a part; the range check above
+            // already measured to the nearest member of the whole wall)
             TabletBlockEntity be = clicked.resolveController();
             if (be == null) return null;
             return new SignalHost() {

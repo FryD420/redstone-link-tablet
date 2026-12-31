@@ -214,9 +214,10 @@ public final class MonitorScanner {
 
     /** Payload range check, Sable-aware — identical rule to
      * ModNetworking.tabletDistSqr (copied, not shared: that method is
-     * private over there). */
+     * private over there), including the 1.15.0 nearest-member reach. */
     private static double tabletDistSqr(Player player, BlockPos pos) {
         Vec3 eye = SableCompat.localizeNear(player.level(), pos, player.getEyePosition());
+        if (player.level().getBlockEntity(pos) instanceof TabletBlockEntity be) return be.reachDistSqr(eye);
         return eye.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
     }
 

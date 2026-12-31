@@ -225,7 +225,7 @@ public class PaintScreen extends ArcadeScreen {
         rows = Math.max(1, view.surfaceH()) * PaintCanvas.ROWS;
         int availW = Math.max(1, width - PAD * 2 - MARGIN);
         int availH = Math.max(1, height - HEADER - PAD * 2 - 4 - SWATCH - 4 - MARGIN);
-        cell = Mth.clamp(Math.min(availW / cols, availH / rows), 2, 7);
+        cell = PaintCanvas.cellPx(availW, availH, cols, rows);
 
         if (view instanceof SignalView.Block block) {
             TabletBlockEntity controller = resolveController(block.pos());

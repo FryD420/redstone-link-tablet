@@ -89,6 +89,22 @@ dependencies {
     // runs load it from run/mods (kept in run/mods-off between MCEF
     // sessions, since runClient and runServer share run/).
     compileOnly "maven.modrinth:mcef:euXLgkSB"
+
+    // Unit tests (1.15.0): pure logic only — Minecraft VALUE types (Vec3,
+    // BlockPos, CompoundTag/NbtOps, Codec) are fine, registries, Bootstrap,
+    // blocks/BEs and client classes are not (there is no FML boot here).
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// MC value types on the plain test classpath; no FML boot
+neoForge {
+    addModdingDependenciesTo sourceSets.test
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
 }
 
 tasks.withType(JavaCompile).configureEach {

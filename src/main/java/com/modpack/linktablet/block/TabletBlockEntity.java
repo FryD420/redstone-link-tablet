@@ -772,9 +772,32 @@ public class TabletBlockEntity extends BlockEntity {
         return surfaceW * surfaceH;
     }
 
-    /** Signal cap: every merged member adds a full tablet's worth. */
+    /** Signal cap: every merged member adds a full tablet's worth, up to
+     * {@link SurfaceRules#MAX_SURFACE_SIGNALS} for the whole wall (1.15.0). */
     public int maxSignals() {
-        return com.modpack.linktablet.network.ModNetworking.MAX_SIGNALS * memberCount();
+        return SurfaceRules.maxSignalsFor(memberCount());
+    }
+
+    /**
+     * Squared reach distance from {@code eye} (already localized for
+     * Sable) to this tablet's SURFACE (1.15.0): the nearest point of the
+     * box spanning the controller's and the far-corner member's block
+     * centres, so a player at any corner of a 16×9 wall is as close as
+     * the member in front of them. Standalone tablets (and orphaned parts)
+     * keep the old centre distance.
+     */
+    public double reachDistSqr(net.minecraft.world.phys.Vec3 eye) {
+        if (isSurfacePart()) {
+            TabletBlockEntity controller = getController();
+            if (controller != null && controller != this) return controller.reachDistSqr(eye);
+        }
+        net.minecraft.world.phys.Vec3 first = net.minecraft.world.phys.Vec3.atCenterOf(worldPosition);
+        if (!isSurfaceController()) return SurfaceRules.reachDistSqr(eye, first, first);
+        BlockState state = getBlockState();
+        BlockPos far = worldPosition
+                .relative(TabletScreenMath.screenRight(state), surfaceW - 1)
+                .relative(TabletScreenMath.screenDown(state), surfaceH - 1);
+        return SurfaceRules.reachDistSqr(eye, first, net.minecraft.world.phys.Vec3.atCenterOf(far));
     }
 
     /**

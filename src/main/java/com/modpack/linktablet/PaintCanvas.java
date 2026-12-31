@@ -28,6 +28,17 @@ public final class PaintCanvas {
         return new byte[CELLS];
     }
 
+    /**
+     * GUI pixels per canvas cell for a {@code cols}×{@code rows} canvas in
+     * the available area: as big as fits, capped at 7, never below 1 (a
+     * 16×9 wall is a 320×126-cell canvas — 1 px cells are what fit the
+     * 240-unit GUI budget; the pre-1.15.0 floor of 2 overflowed it).
+     */
+    public static int cellPx(int availW, int availH, int cols, int rows) {
+        int fit = Math.min(availW / Math.max(1, cols), availH / Math.max(1, rows));
+        return Math.max(1, Math.min(7, fit));
+    }
+
     /** Continuous cell index for a surface of {@code surfaceW} blocks:
      * column-major-free, plain row-major over the stitched grid. */
     public static int contIndex(int contX, int contY, int surfaceW) {

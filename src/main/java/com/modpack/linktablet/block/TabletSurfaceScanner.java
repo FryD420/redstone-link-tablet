@@ -21,7 +21,8 @@ import java.util.Set;
  * an identical merge key (FACE, FACING, LANDSCAPE) merge into one large
  * screen when — and only when — the connected component exactly fills
  * its bounding rectangle within {@link #MAX_W}×{@link #MAX_H}
- * (screen-space). Anything else (L-shapes, over-long rows) dissolves the
+ * (screen-space; 16×9 since 1.15.0, was 4×3 — the numbers live in
+ * {@link SurfaceRules}). Anything else (L-shapes, over-long rows) dissolves the
  * whole component to standalone tablets — filled-rectangle-or-nothing,
  * always lossless (every member keeps its own dormant data).
  *
@@ -33,11 +34,11 @@ import java.util.Set;
  */
 public final class TabletSurfaceScanner {
 
-    public static final int MAX_W = 4;
-    public static final int MAX_H = 3;
+    public static final int MAX_W = SurfaceRules.MAX_W;
+    public static final int MAX_H = SurfaceRules.MAX_H;
 
-    /** BFS guard: nothing legal has more members than a 4×3 could touch. */
-    private static final int MAX_WALK = 48;
+    /** BFS guard (see {@link SurfaceRules#MAX_WALK}). */
+    private static final int MAX_WALK = SurfaceRules.MAX_WALK;
 
     /** Re-evaluates the surface containing {@code origin}. */
     public static void rescan(ServerLevel level, BlockPos origin, BlockState refState) {
@@ -109,8 +110,7 @@ public final class TabletSurfaceScanner {
         }
         int w = maxR - minR + 1;
         int h = maxD - minD + 1;
-        boolean valid = !overflow && w <= MAX_W && h <= MAX_H
-                && members.size() == w * h && members.size() > 1;
+        boolean valid = !overflow && SurfaceRules.validSurface(w, h, members.size());
         // Old controllers first — their holds must clear either way
         Set<BlockPos> holdTargets = new HashSet<>();
         for (BlockPos pos : members) {
