@@ -6,6 +6,7 @@ import com.modpack.linktablet.browser.BrowserPage;
 import com.modpack.linktablet.browser.BrowserPlayback;
 import com.modpack.linktablet.browser.BrowserUrls;
 import com.modpack.linktablet.browser.BrowserViewport;
+import com.modpack.linktablet.browser.PanelView;
 import com.modpack.linktablet.browser.WallPagePolicy;
 import com.modpack.linktablet.browser.WallSync;
 import com.modpack.linktablet.client.ClientHooks;
@@ -48,7 +49,7 @@ public class WallPanelScreen extends Screen {
     private boolean pinned;
 
     // scroll/zoom the panel has asked for, shown until the wall syncs back
-    private int pendingX = -1, pendingY = -1;
+    private PanelView pendingView = PanelView.NONE;
     // seek bar drag preview (0..1), -1 when not dragging
     private double seekPreview = -1;
     private boolean viewDirty;
@@ -234,16 +235,13 @@ public class WallPanelScreen extends Screen {
             if (!url.equals(addressBox.getValue())) addressBox.setValue(url);
         }
         // wheel scrolling: at most one view update per 4 ticks
-        if (viewDirty && ticks - lastViewSent >= WallSync.SYNC_INTERVAL_TICKS) {
-            BrowserPage page = c.getBrowserPage();
-            sendView(page.zoomPercent(), pendingX, pendingY);
-            viewDirty = false;
-        }
         BrowserPage page = c.getBrowserPage();
-        if (!viewDirty && ((pendingX == page.scrollX() && pendingY == page.scrollY())
-                || ticks - lastViewSent > 40)) {   // synced back, or the server said no
-            pendingX = -1;
-            pendingY = -1;
+        if (viewDirty && ticks - lastViewSent >= WallSync.SYNC_INTERVAL_TICKS) {
+            sendView(page);
+        }
+        if (!viewDirty) {
+            // drop what the wall caught up with; give up if the server said no
+            pendingView = ticks - lastViewSent > 40 ? PanelView.NONE : pendingView.settled(page);
         }
     }
 
@@ -299,7 +297,7 @@ public class WallPanelScreen extends Screen {
         renderPreview(graphics, theme, c);
 
         BrowserPage page = c == null ? BrowserPage.EMPTY : c.getBrowserPage();
-        String zoom = page.zoomPercent() + "%";
+        String zoom = (page.isEmpty() ? page.zoomPercent() : pendingView.target(page).zoomPercent()) + "%";
         graphics.drawCenteredString(font, zoom, left + BrowserLayout.PANEL_W / 2, viewRowY() + 2, theme.textPrimary);
         if (editable && !page.isEmpty()) {
             HeaderGlyphs.zoomOut(graphics, zoomOutX(), viewRowY(), over(mouseX, mouseY, zoomOutX(), viewRowY())
@@ -396,10 +394,13 @@ public class WallPanelScreen extends Screen {
     // Input
     // ------------------------------------------------------------------
 
-    private void sendView(int zoom, int scrollX, int scrollY) {
-        PacketDistributor.sendToServer(new ModNetworking.SetBrowserViewPayload(view.target(), zoom,
-                Math.max(0, scrollX), Math.max(0, scrollY)));
+    /** Sends the pending view laid over the synced page — never a mix of stale and new values. */
+    private void sendView(BrowserPage synced) {
+        BrowserPage t = pendingView.target(synced);
+        PacketDistributor.sendToServer(new ModNetworking.SetBrowserViewPayload(view.target(),
+                t.zoomPercent(), t.scrollX(), t.scrollY()));
         lastViewSent = ticks;
+        viewDirty = false;
     }
 
     @Override
@@ -440,10 +441,12 @@ public class WallPanelScreen extends Screen {
         if (editable && !page.isEmpty()) {
             if (over(mouseX, mouseY, zoomOutX(), viewRowY()) || over(mouseX, mouseY, zoomInX(), viewRowY())) {
                 int dir = over(mouseX, mouseY, zoomInX(), viewRowY()) ? 1 : -1;
-                int next = BrowserPage.nextZoom(page.zoomPercent(), dir);
-                if (next != page.zoomPercent()) {
+                int shown = pendingView.target(page).zoomPercent();
+                PanelView next = pendingView.zoomed(dir, page);
+                if (next.target(page).zoomPercent() != shown) {
                     UISounds.tick(dir > 0 ? 1.3F : 1.1F);
-                    sendView(next, page.scrollX(), page.scrollY());
+                    pendingView = next;
+                    sendView(page);
                 }
                 return true;
             }
@@ -482,16 +485,10 @@ public class WallPanelScreen extends Screen {
             return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
         }
         WallSync.MediaInfo media = WallBrowsers.media(pos);
-        int x = pendingX >= 0 ? pendingX : page.scrollX();
-        int y = pendingY >= 0 ? pendingY : page.scrollY();
         int step = (int) Math.round(-scrollY * BrowserLayout.SCROLL_STEP_PX);
-        if (hasShiftDown()) {
-            x = Math.max(0, Math.min(media.maxScrollX(), x + step));
-        } else {
-            y = Math.max(0, Math.min(media.maxScrollY(), y + step));
-        }
-        pendingX = x;
-        pendingY = y;
+        pendingView = hasShiftDown()
+                ? pendingView.scrolled(step, 0, media.maxScrollX(), media.maxScrollY(), page)
+                : pendingView.scrolled(0, step, media.maxScrollX(), media.maxScrollY(), page);
         viewDirty = true;
         return true;
     }
