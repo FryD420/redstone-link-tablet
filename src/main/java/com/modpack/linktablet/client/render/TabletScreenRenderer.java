@@ -2,6 +2,8 @@ package com.modpack.linktablet.client.render;
 
 import com.modpack.linktablet.LinkTabletMod;
 import com.modpack.linktablet.block.TabletScreenMath;
+import com.modpack.linktablet.browser.BrowserViewport;
+import com.modpack.linktablet.client.browser.WallBrowsers;
 import com.modpack.linktablet.client.EmoteText;
 import com.modpack.linktablet.client.EmoteTextures;
 import com.modpack.linktablet.client.TextFit;
@@ -1156,6 +1158,80 @@ public final class TabletScreenRenderer {
             vc.addVertex(pose, x1, y, z1).setColor(-1).setUv(1f, t1).setLight(light);
             vc.addVertex(pose, x1, y, z0).setColor(-1).setUv(1f, t0).setLight(light);
         }
+    }
+
+    /**
+     * Browser wall face (1.15.0): the shared screen base, then the wall's
+     * page as ONE quad on {@link RenderType#text} with the page texture —
+     * the emote precedent: still the text pass, a different texture bound,
+     * drawn after every base fill, no item pass, never near the cached
+     * {@code SCREEN_TYPE} consumer. The quad covers the logical glass inset
+     * by the bezel bleed + SPACE ({@link BrowserViewport#INSET_TEXELS}, the
+     * same inset the page's pixel size is derived from), full bright —
+     * screens glow. Anything else is a centered notice in the Twitch-status
+     * sizing idiom. {@link WallBrowsers#frame} runs FIRST: it also marks the
+     * wall seen for the live budget.
+     */
+    public static void renderBrowserFace(PoseStack poseStack, MultiBufferSource buffers,
+                                         com.modpack.linktablet.block.TabletBlockEntity be,
+                                         int rot, ScreenTheme theme, boolean backlit, int packedLight,
+                                         int surfaceW, int surfaceH, int caseTint) {
+        WallBrowsers.WallFrame frame = WallBrowsers.frame(be);
+        ScreenBase base = beginScreen(poseStack, buffers, rot, theme, backlit,
+                packedLight, surfaceW, surfaceH, caseTint);
+        WallBrowsers.WallFrame.State state = frame.state();
+        if ((state == WallBrowsers.WallFrame.State.LIVE || state == WallBrowsers.WallFrame.State.FROZEN)
+                && frame.texture() != null) {
+            float inset = BrowserViewport.INSET_TEXELS;
+            float x0 = (TabletScreenMath.GLASS_U0 + inset) / 16f;
+            float z0 = (TabletScreenMath.GLASS_V0 + inset) / 16f;
+            float x1 = (base.u1() - inset) / 16f;
+            float z1 = (base.v1() - inset) / 16f;
+            float y = LAYER * 3.5f;
+            int light = LightTexture.FULL_BRIGHT;
+            PoseStack.Pose pose = poseStack.last();
+            VertexConsumer vc = buffers.getBuffer(RenderType.text(frame.texture()));
+            vc.addVertex(pose, x0, y, z0).setColor(-1).setUv(0f, 0f).setLight(light);
+            vc.addVertex(pose, x0, y, z1).setColor(-1).setUv(0f, 1f).setLight(light);
+            vc.addVertex(pose, x1, y, z1).setColor(-1).setUv(1f, 1f).setLight(light);
+            vc.addVertex(pose, x1, y, z0).setColor(-1).setUv(1f, 0f).setLight(light);
+            poseStack.popPose();
+            return;
+        }
+        String line;
+        String hint = null;
+        switch (state) {
+            case HIDDEN -> line = Component.translatable("gui.linktablet.browser.hidden").getString();
+            case NO_PAGE -> line = Component.translatable("gui.linktablet.browser.no_page").getString();
+            case MISSING -> {
+                line = Component.translatable("gui.linktablet.browser.needs_mcef").getString();
+                hint = Component.translatable("gui.linktablet.browser.needs_mcef.hint").getString();
+            }
+            case STARTING -> line = Component.translatable("gui.linktablet.browser.starting").getString();
+            case FAILED -> line = Component.translatable("gui.linktablet.browser.failed").getString();
+            case ASLEEP -> {
+                line = frame.host().isEmpty()
+                        ? Component.translatable("program.linktablet.browser").getString() : frame.host();
+                hint = Component.translatable("gui.linktablet.browser.asleep").getString();
+            }
+            default -> line = Component.translatable("gui.linktablet.browser.loading").getString();
+        }
+        Font font = Minecraft.getInstance().font;
+        int bgLight = base.bgLight();
+        float cu = TabletScreenMath.GLASS_U0 + base.glassW() / 2f;
+        float textH = Mth.clamp((base.glassW() - 2f) * FONT_LINE / Math.max(1, font.width(line)),
+                0.8f, base.glassH() * 0.2f);
+        float hintH = hint == null ? 0f : Mth.clamp((base.glassW() - 2f) * FONT_LINE / Math.max(1, font.width(hint)),
+                0.6f, textH * 0.6f);
+        float gap = hint == null ? 0f : textH * 0.35f;
+        float top = TabletScreenMath.GLASS_V0 + (base.glassH() - textH - gap - hintH) / 2f;
+        drawLabel(poseStack, buffers, font, line, cu, top, textH / 16f / FONT_LINE,
+                true, false, theme.textMuted, bgLight);
+        if (hint != null) {
+            drawLabel(poseStack, buffers, font, hint, cu, top + textH + gap, hintH / 16f / FONT_LINE,
+                    true, false, theme.textMuted, bgLight);
+        }
+        poseStack.popPose();
     }
 
     /**
