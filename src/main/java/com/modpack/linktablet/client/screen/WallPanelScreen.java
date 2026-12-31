@@ -427,8 +427,14 @@ public class WallPanelScreen extends Screen {
         if (editable && !page.isEmpty() && WallBrowsers.media(pos).hasMedia()) {
             TabletBlockEntity c = controller();
             if (c != null && over(mouseX, mouseY, playX(), playRowY())) {
-                boolean playing = c.getBrowserPlayback().playing();
+                BrowserPlayback pb = c.getBrowserPlayback();
+                boolean playing = pb.playing();
                 UISounds.tick(playing ? 1.0F : 1.4F);
+                if (!playing && BrowserLayout.playRestarts(pb.positionAt(Util.getMillis()),
+                        WallBrowsers.media(pos).durationS())) {
+                    // a finished video starts over, like any player
+                    sendPlayback(ModNetworking.BrowserPlaybackPayload.SEEK, 0);
+                }
                 sendPlayback(playing ? ModNetworking.BrowserPlaybackPayload.PAUSE
                         : ModNetworking.BrowserPlaybackPayload.PLAY, 0);
                 return true;

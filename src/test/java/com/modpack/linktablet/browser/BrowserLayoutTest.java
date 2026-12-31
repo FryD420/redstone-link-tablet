@@ -3,6 +3,7 @@ package com.modpack.linktablet.browser;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BrowserLayoutTest {
@@ -43,6 +44,21 @@ class BrowserLayoutTest {
     @Test
     void liveStreams() {
         assertEquals("0:05 / live", BrowserLayout.timeLabel(5_000, -1));
+    }
+
+    // The wall's timeline keeps running after a short video ends; the readout stops at the end
+    @Test
+    void readoutStopsAtTheEnd() {
+        assertEquals("0:19 / 0:19", BrowserLayout.timeLabel(334_742, 19.021));
+    }
+
+    // Play on a finished video starts it over, like any player
+    @Test
+    void playAfterTheEndStartsOver() {
+        assertTrue(BrowserLayout.playRestarts(334_742, 19.021));
+        assertTrue(BrowserLayout.playRestarts(18_800, 19.021));
+        assertFalse(BrowserLayout.playRestarts(5_000, 19.021));
+        assertFalse(BrowserLayout.playRestarts(334_742, -1));
     }
 
     @Test

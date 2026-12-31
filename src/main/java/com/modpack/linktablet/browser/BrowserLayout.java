@@ -84,10 +84,21 @@ public final class BrowserLayout {
         return new Rect((boxW - w) / 2, (boxH - h) / 2, w, h);
     }
 
-    /** The play row's readout: "1:05 / 3:20", hours when long, "live" for streams (no finite duration). */
+    /**
+     * The play row's readout: "1:05 / 3:20", hours when long, "live" for
+     * streams (no finite duration). The wall's timeline keeps running after
+     * a video ends, so the shown position stops at the end.
+     */
     public static String timeLabel(long positionMs, double durationS) {
-        String total = durationS < 0 || !Double.isFinite(durationS) ? "live" : clock(Math.round(durationS * 1000));
-        return clock(positionMs) + " / " + total;
+        if (durationS < 0 || !Double.isFinite(durationS)) return clock(positionMs) + " / live";
+        long durationMs = Math.round(durationS * 1000);
+        return clock(Math.min(positionMs, durationMs)) + " / " + clock(durationMs);
+    }
+
+    /** Whether Play should start the video over: it has finished (within half a second of the end). Never for streams. */
+    public static boolean playRestarts(long positionMs, double durationS) {
+        if (durationS <= 0 || !Double.isFinite(durationS)) return false;
+        return positionMs >= Math.round(durationS * 1000) - 500;
     }
 
     /** m:ss, or h:mm:ss from an hour up. */
