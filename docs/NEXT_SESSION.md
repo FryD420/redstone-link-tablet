@@ -3,15 +3,33 @@
 Project facts, build setup, gotchas, and the release process live in `CLAUDE.md`
 at the repo root (auto-loaded every Claude session).
 
-## ▶ START HERE next session (state as of 2026-12-30 — 1.15.0 browser: code + docs complete, gates passed, review fixes in, RELEASE TEST next)
+## ▶ START HERE next session (state as of 2026-12-30 — 1.15.0 browser: code + docs complete, gates passed, review fixes in, release test Steps 1-3 PASSED, Joe's Steps 4-5 next)
 
 - **Build state:** Tasks 1-16 plus the review fix pass committed on
   `tablet-browser` (handheld browser, 16×9 walls, browser walls +
   control panel, watch together, wall sound, docs); `./gradlew build`
   green with 89 JUnit tests. NOT merged, tagged or uploaded. **Next:
-  Task 17, the release test with Joe** (single-player dev pass +
-  two-client test from the plan), then his modpack test of
-  `build/libs/linktablet-1.15.0.jar`.
+  Task 17 Steps 4-5 with Joe** (the single-player dev pass + the
+  two-client test from the plan; Steps 1-3 passed, below), then his
+  modpack test of `build/libs/linktablet-1.15.0.jar`.
+- **Release test Steps 1-3 (2026-12-30 night, no Joe needed): ALL
+  PASS on 3010bfd.** (1) `./gradlew clean build` BUILD SUCCESSFUL,
+  89/89 tests (14 suites, 0 failed or skipped). `clean` wiped
+  `build/mcef-libraries`, so Joe's first MCEF `runClient` re-downloads
+  Chromium (~119 MB); clientA/B keep theirs in `runs/build`. (2)
+  `build/libs/linktablet-1.15.0.jar` (800,665 B, 394 entries):
+  `com/cinemamod` 0, `org/cef` 0, `linktablet/tools/` 0,
+  `linktablet/example/` 0, `browser/agent.js` 1 (`guard.js` 1),
+  `client/browser/mcef/McefEngine.class` 1, no nested jars; its
+  mods.toml says 1.15.0 and `mcef` optional `[2.1.6,)` CLIENT; no
+  MCEF/JCEF name in `src/main/java` outside `client/browser/mcef/`.
+  (3) `runServer` with MCEF in `run/mods-off`: `Done (1.171s)`, boot
+  grep 0, 0 ERROR lines; with MCEF in `run/mods` (an admin's mistake):
+  MCEF 2.1.6 in the mod list, `Done (1.138s)`, boot grep 0, 0 ERROR
+  lines, MCEF inert (its only other line is a dev-only refmap warning;
+  no natives download, its cache untouched). Both stopped cleanly over
+  RCON; the MCEF jar is back in `run/mods-off` (production shape for
+  Step 5).
 - **Review fix pass (2026-12-30, verdict "ready with fixes"; all seven
   findings verified in the code, each fixed test-first, one commit
   each, f021df6..e39f366):** (1) `BrowserUrls.normalize` caps the URL it
