@@ -84,6 +84,19 @@ public final class BrowserLayout {
         return new Rect((boxW - w) / 2, (boxH - h) / 2, w, h);
     }
 
+    /** The play row's readout: "1:05 / 3:20", hours when long, "live" for streams (no finite duration). */
+    public static String timeLabel(long positionMs, double durationS) {
+        String total = durationS < 0 || !Double.isFinite(durationS) ? "live" : clock(Math.round(durationS * 1000));
+        return clock(positionMs) + " / " + total;
+    }
+
+    /** m:ss, or h:mm:ss from an hour up. */
+    public static String clock(long ms) {
+        long s = Math.max(0, ms) / 1000;
+        long h = s / 3600, m = (s % 3600) / 60, sec = s % 60;
+        return h > 0 ? String.format("%d:%02d:%02d", h, m, sec) : String.format("%d:%02d", m, sec);
+    }
+
     /** GUI coordinate → browser pixel along one axis: {@code floor((mouse - origin) × guiScale)}. */
     public static int toBrowserPx(double mouse, int origin, double guiScale) {
         return (int) Math.floor((mouse - origin) * guiScale);

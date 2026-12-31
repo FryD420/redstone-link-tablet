@@ -104,6 +104,17 @@ final class HeaderGlyphs {
         g.fill(x + 3, y + 4, x + 7, y + 6, color);
     }
 
+    /** Play (Browser, 1.15.0): right-pointing triangle. */
+    static void play(GuiGraphics g, int x, int y, int color) {
+        for (int i = 0; i < 5; i++) g.fill(x + 3 + i, y + 1 + i, x + 4 + i, y + 11 - i, color);
+    }
+
+    /** Pause (Browser, 1.15.0): two bars. */
+    static void pause(GuiGraphics g, int x, int y, int color) {
+        g.fill(x + 3, y + 2, x + 5, y + 10, color);
+        g.fill(x + 7, y + 2, x + 9, y + 10, color);
+    }
+
     /** Rearrange: up/down arrow pair. */
     static void reorder(GuiGraphics g, int x, int y, int color) {
         g.fill(x + 2, y + 2, x + 4, y + 3, color);

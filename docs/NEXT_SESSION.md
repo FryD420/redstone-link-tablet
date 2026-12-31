@@ -3,7 +3,15 @@
 Project facts, build setup, gotchas, and the release process live in `CLAUDE.md`
 at the repo root (auto-loaded every Claude session).
 
-## ▶ START HERE next session (state as of 2026-12-30 — 1.15.0 browser: spike passed, building Tasks 2-17)
+## ▶ START HERE next session (state as of 2026-12-30 — 1.15.0 browser: code complete through Task 15, Stage 3 gate next)
+
+- **Build state:** Tasks 1-15 committed on `tablet-browser` (handheld
+  browser, 16×9 walls, browser walls + control panel, watch together,
+  wall sound); `./gradlew build` green with 73 JUnit tests. **Owed before
+  Task 16:** the dev runs every stage gate asked for (they waited out a
+  running game): `runServer` boot gates, the RCON 16×9 and LegacyGrid
+  checks, a client smoke run, then the Stage 3 gate with Joe (headphones,
+  two clients). Then Task 16 (docs) and the release test (Task 17).
 
 - **What:** Link Tablet **1.15.0**, the Browser app + browser walls on
   optional MCEF, plus the merged-wall cap raised to 16×9. Spec and plan

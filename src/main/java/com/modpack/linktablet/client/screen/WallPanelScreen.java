@@ -3,6 +3,7 @@ package com.modpack.linktablet.client.screen;
 import com.modpack.linktablet.block.TabletBlockEntity;
 import com.modpack.linktablet.browser.BrowserLayout;
 import com.modpack.linktablet.browser.BrowserPage;
+import com.modpack.linktablet.browser.BrowserPlayback;
 import com.modpack.linktablet.browser.BrowserUrls;
 import com.modpack.linktablet.browser.BrowserViewport;
 import com.modpack.linktablet.browser.WallPagePolicy;
@@ -17,6 +18,7 @@ import com.modpack.linktablet.client.screen.chrome.ChromeEditBox;
 import com.modpack.linktablet.config.LinkTabletServerConfig;
 import com.modpack.linktablet.network.ModNetworking;
 import com.modpack.linktablet.theme.ScreenTheme;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -47,6 +49,8 @@ public class WallPanelScreen extends Screen {
 
     // scroll/zoom the panel has asked for, shown until the wall syncs back
     private int pendingX = -1, pendingY = -1;
+    // seek bar drag preview (0..1), -1 when not dragging
+    private double seekPreview = -1;
     private boolean viewDirty;
     private long ticks, lastViewSent = -100;
 
@@ -103,8 +107,40 @@ public class WallPanelScreen extends Screen {
     // Geometry
     // ------------------------------------------------------------------
 
+    /** Always with the play row's space reserved, so a media report arriving
+     * mid-edit never shifts the address box (the row fills in when a page
+     * has media). */
     private int bodyHeight() {
-        return BrowserLayout.panelBodyHeight(false);
+        return BrowserLayout.panelBodyHeight(true);
+    }
+
+    private int playRowY() {
+        return previewBox().y() + BrowserLayout.PREVIEW_H + BrowserLayout.VIEW_ROW
+                + (BrowserLayout.PLAY_ROW - GLYPH) / 2;
+    }
+
+    private int playX() {
+        return left() + 6;
+    }
+
+    private int seekX() {
+        return left() + 24;
+    }
+
+    private int seekW() {
+        return BrowserLayout.PANEL_W - 24 - 78;
+    }
+
+    private int seekY() {
+        return playRowY() + 3;
+    }
+
+    private boolean overSeek(double mx, double my) {
+        return mx >= seekX() - 2 && mx < seekX() + seekW() + 2 && my >= seekY() - 3 && my < seekY() + 9;
+    }
+
+    private double seekFraction(double mx) {
+        return Math.max(0.0, Math.min(1.0, (mx - seekX()) / Math.max(1, seekW())));
     }
 
     private int left() {
@@ -273,7 +309,50 @@ public class WallPanelScreen extends Screen {
                     ? theme.glyphHover : theme.textFaint);
             ScreenTips.glyph(zoomInX(), viewRowY(), "gui.linktablet.tip.browser.zoom_in");
         }
+        if (c != null && !page.isEmpty()) renderPlayRow(graphics, theme, c, editable, mouseX, mouseY);
         ScreenTips.draw(graphics, font, mouseX, mouseY);
+    }
+
+    /** Watch together: play/pause, the seek bar, the time — controls only for those who may edit. */
+    private void renderPlayRow(GuiGraphics g, ScreenTheme theme, TabletBlockEntity c, boolean editable,
+                               int mouseX, int mouseY) {
+        WallSync.MediaInfo media = WallBrowsers.media(pos);
+        if (!media.hasMedia()) return;
+        BrowserPlayback pb = c.getBrowserPlayback();
+        long posMs = pb.positionAt(Util.getMillis());
+        int glyphColor = !editable ? theme.textMuted
+                : over(mouseX, mouseY, playX(), playRowY()) ? theme.glyphHover : theme.textFaint;
+        if (pb.playing()) {
+            HeaderGlyphs.pause(g, playX(), playRowY(), glyphColor);
+        } else {
+            HeaderGlyphs.play(g, playX(), playRowY(), glyphColor);
+        }
+        if (editable) {
+            ScreenTips.glyph(playX(), playRowY(), pb.playing()
+                    ? "gui.linktablet.tip.browser.pause" : "gui.linktablet.tip.browser.play");
+        }
+        boolean live = media.durationS() <= 0;
+        if (!live) {
+            double fraction = seekPreview >= 0 ? seekPreview
+                    : Math.max(0.0, Math.min(1.0, posMs / 1000.0 / media.durationS()));
+            int fillW = (int) Math.round(fraction * seekW());
+            Chrome.sliderTrack(g, seekX(), seekY(), seekW(), theme.bodyOuter);
+            Chrome.sliderFill(g, seekX(), seekY(), seekW(), seekX(), fillW, theme.accent);
+            if (editable) {
+                Chrome.sliderKnob(g, seekX() + fillW - 4, seekY() - 3, theme.textPrimary);
+                ScreenTips.add(seekX(), seekY() - 3, seekW(), 12, "gui.linktablet.tip.browser.seek");
+            }
+            if (seekPreview >= 0) posMs = Math.round(seekPreview * media.durationS() * 1000);
+        }
+        String time = live
+                ? BrowserLayout.clock(posMs) + " / " + Component.translatable("gui.linktablet.browser.live").getString()
+                : BrowserLayout.timeLabel(posMs, media.durationS());
+        int right = left() + BrowserLayout.PANEL_W - 6;
+        g.drawString(font, time, right - font.width(time), playRowY() + 2, theme.textPrimary, theme.textShadow);
+    }
+
+    private void sendPlayback(byte action, long positionMs) {
+        PacketDistributor.sendToServer(new ModNetworking.BrowserPlaybackPayload(view.target(), action, positionMs));
     }
 
     private void renderPreview(GuiGraphics g, ScreenTheme theme, @Nullable TabletBlockEntity c) {
@@ -344,6 +423,20 @@ public class WallPanelScreen extends Screen {
             return true;
         }
         BrowserPage page = page();
+        if (editable && !page.isEmpty() && WallBrowsers.media(pos).hasMedia()) {
+            TabletBlockEntity c = controller();
+            if (c != null && over(mouseX, mouseY, playX(), playRowY())) {
+                boolean playing = c.getBrowserPlayback().playing();
+                UISounds.tick(playing ? 1.0F : 1.4F);
+                sendPlayback(playing ? ModNetworking.BrowserPlaybackPayload.PAUSE
+                        : ModNetworking.BrowserPlaybackPayload.PLAY, 0);
+                return true;
+            }
+            if (WallBrowsers.media(pos).durationS() > 0 && overSeek(mouseX, mouseY)) {
+                seekPreview = seekFraction(mouseX);
+                return true;
+            }
+        }
         if (editable && !page.isEmpty()) {
             if (over(mouseX, mouseY, zoomOutX(), viewRowY()) || over(mouseX, mouseY, zoomInX(), viewRowY())) {
                 int dir = over(mouseX, mouseY, zoomInX(), viewRowY()) ? 1 : -1;
@@ -356,6 +449,30 @@ public class WallPanelScreen extends Screen {
             }
         }
         return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (seekPreview >= 0) {
+            seekPreview = seekFraction(mouseX);
+            return true;
+        }
+        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (seekPreview >= 0) {
+            WallSync.MediaInfo media = WallBrowsers.media(pos);
+            if (canEdit() && media.durationS() > 0) {
+                UISounds.tick(1.2F);
+                sendPlayback(ModNetworking.BrowserPlaybackPayload.SEEK,
+                        Math.round(seekFraction(mouseX) * media.durationS() * 1000));
+            }
+            seekPreview = -1;
+            return true;
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
     }
 
     @Override

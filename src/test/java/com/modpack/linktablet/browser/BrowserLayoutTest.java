@@ -31,6 +31,21 @@ class BrowserLayoutTest {
     }
 
     @Test
+    void minutesAndSeconds() {
+        assertEquals("1:05 / 3:20", BrowserLayout.timeLabel(65_000, 200.0));
+    }
+
+    @Test
+    void hoursWhenLong() {
+        assertEquals("1:02:03 / 2:00:00", BrowserLayout.timeLabel(3_723_000, 7200.0));
+    }
+
+    @Test
+    void liveStreams() {
+        assertEquals("0:05 / live", BrowserLayout.timeLabel(5_000, -1));
+    }
+
+    @Test
     void guiToBrowserPixels() {
         assertEquals(814, BrowserLayout.toBrowserPx(417.0, 10, 2.0));
         assertEquals(0, BrowserLayout.toBrowserPx(10.0, 10, 2.0));
