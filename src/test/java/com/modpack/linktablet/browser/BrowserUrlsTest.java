@@ -63,6 +63,14 @@ class BrowserUrlsTest {
         assertNull(BrowserUrls.popupTarget(null));
     }
 
+    // S3 (gate decision): the embeds sat paused at 0:00, the watch page played → YOUTUBE_FORM = WATCH
+    @Test
+    void wallTargetUsesTheSpikedForm() {
+        assertEquals(BrowserUrls.YoutubeForm.WATCH, BrowserUrls.YOUTUBE_FORM);
+        assertEquals("https://www.youtube.com/watch?v=jNQXAC9IVRw&t=90s", BrowserUrls.wallTarget("https://youtu.be/jNQXAC9IVRw?t=90"));
+        assertEquals("https://example.com/a", BrowserUrls.wallTarget("https://example.com/a"));
+    }
+
     @Test
     void startTimes() {
         assertEquals(90, BrowserUrls.youtubeStartSeconds("https://youtu.be/x?t=90"));

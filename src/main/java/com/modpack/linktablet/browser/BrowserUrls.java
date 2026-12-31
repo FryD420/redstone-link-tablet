@@ -58,6 +58,31 @@ public final class BrowserUrls {
         return "https://" + s;
     }
 
+    /** Which YouTube page a wall loads for a video link. */
+    public enum YoutubeForm { EMBED, NOCOOKIE, WATCH }
+
+    /**
+     * Spike S3 (2026-12-30, MCEF 2.1.6 / Chromium 116): both embed forms
+     * sat paused at 0:00 when loaded without a referrer, the normal watch
+     * page played — so walls load the watch page (the page agent makes its
+     * player fill the wall).
+     */
+    public static final YoutubeForm YOUTUBE_FORM = YoutubeForm.WATCH;
+
+    /** What a wall's browser actually loads for its page: YouTube links in {@link #YOUTUBE_FORM}, everything else as is. */
+    public static String wallTarget(String url) {
+        String id = youtubeVideoId(url);
+        if (id == null) return url;
+        int start = youtubeStartSeconds(url);
+        return switch (YOUTUBE_FORM) {
+            case EMBED -> "https://www.youtube.com/embed/" + id + "?autoplay=1&mute=1&playsinline=1&rel=0"
+                    + (start > 0 ? "&start=" + start : "");
+            case NOCOOKIE -> "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&mute=1&playsinline=1&rel=0"
+                    + (start > 0 ? "&start=" + start : "");
+            case WATCH -> "https://www.youtube.com/watch?v=" + id + (start > 0 ? "&t=" + start + "s" : "");
+        };
+    }
+
     /** Console-channel prefix the handheld's page script uses to report a new-window target. */
     public static final String POPUP_PREFIX = "open:";
 

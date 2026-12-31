@@ -31,6 +31,8 @@ public class ClientPrefs {
     private static boolean twitchEmotes = true;
     /** Browser (1.15.0): the handheld browser reopens here (http/https only). */
     private static String browserLastUrl = com.modpack.linktablet.browser.BrowserUrls.DEFAULT_HOME;
+    /** Browser (1.15.0): show wall pages (off = no wall browsers, no wall sound). */
+    private static boolean browserWallPages = true;
 
     // Pinned overlay (1.7.0): "" = no pin, "slot:<n>" = inventory slot,
     // "block:<x>,<y>,<z>" = placed tablet. Position is the window's
@@ -146,6 +148,19 @@ public class ClientPrefs {
         save();
     }
 
+    /** Whether this player sees (and hears) web pages on walls. */
+    public static boolean browserWallPages() {
+        load();
+        return browserWallPages;
+    }
+
+    public static void setBrowserWallPages(boolean value) {
+        load();
+        if (browserWallPages == value) return;
+        browserWallPages = value;
+        save();
+    }
+
     /** Clock app value for a key, or the fallback when never written. */
     public static String clock(String key, String fallback) {
         load();
@@ -184,6 +199,7 @@ public class ClientPrefs {
         twitchEmotes = Boolean.parseBoolean(props.getProperty("twitch.emotes", "true"));
         String lastUrl = com.modpack.linktablet.browser.BrowserUrls.normalize(props.getProperty("browser.lastUrl", ""));
         browserLastUrl = lastUrl != null ? lastUrl : com.modpack.linktablet.browser.BrowserUrls.DEFAULT_HOME;
+        browserWallPages = Boolean.parseBoolean(props.getProperty("browser.wallPages", "true"));
         overlayPin = props.getProperty("overlayPin", "");
         overlayX = parseInt(props.getProperty("overlayX"), -1);
         overlayY = parseInt(props.getProperty("overlayY"), -1);
@@ -216,6 +232,7 @@ public class ClientPrefs {
         props.setProperty("twitch.channel", twitchChannel);
         props.setProperty("twitch.emotes", Boolean.toString(twitchEmotes));
         props.setProperty("browser.lastUrl", browserLastUrl);
+        props.setProperty("browser.wallPages", Boolean.toString(browserWallPages));
         props.setProperty("overlayPin", overlayPin);
         props.setProperty("overlayX", Integer.toString(overlayX));
         props.setProperty("overlayY", Integer.toString(overlayY));

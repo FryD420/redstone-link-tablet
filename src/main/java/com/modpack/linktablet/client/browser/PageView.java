@@ -66,6 +66,14 @@ public interface PageView {
 
     void runScript(String js);
 
+    /**
+     * A half-size still of the current frame, registered as a new texture
+     * ({@code linktablet:browser/frozen_<n>}) — the frozen wall's picture.
+     * Null when there's no frame yet. The CALLER releases it.
+     */
+    @Nullable
+    ResourceLocation snapshot();
+
     /** Releases the browser and its texture; the view is dead afterwards. */
     void close();
 }

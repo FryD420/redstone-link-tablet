@@ -6,10 +6,14 @@ import com.modpack.linktablet.browser.BrowserUrls;
 import com.modpack.linktablet.client.browser.BrowserTexture;
 import com.modpack.linktablet.client.browser.PageScripts;
 import com.modpack.linktablet.client.browser.PageView;
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
+import org.lwjgl.opengl.GL11;
 
 import java.util.function.Consumer;
 
@@ -192,6 +196,29 @@ final class McefPageView implements PageView {
     @Override
     public void runScript(String js) {
         if (!closed) browser.executeJavaScript(js, browser.getURL(), 0);
+    }
+
+    @Override
+    @Nullable
+    public ResourceLocation snapshot() {
+        if (!ready()) return null;
+        int id = browser.getRenderer().getTextureID();
+        RenderSystem.bindTexture(id);
+        // read the REAL texture size: MCEF reallocates on the next paint
+        // after a resize, and downloading into a smaller image would
+        // overrun it
+        int w = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH);
+        int h = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
+        if (w <= 0 || h <= 0) return null;
+        NativeImage full = new NativeImage(w, h, false);
+        full.downloadTexture(0, false);   // spike S6: upright, colours right
+        NativeImage half = new NativeImage(Math.max(1, w / 2), Math.max(1, h / 2), false);
+        full.resizeSubRectTo(0, 0, w, h, half);
+        full.close();
+        ResourceLocation location = ResourceLocation.fromNamespaceAndPath(LinkTabletMod.MOD_ID,
+                "browser/frozen_" + (serial++));
+        Minecraft.getInstance().getTextureManager().register(location, new DynamicTexture(half));
+        return location;
     }
 
     @Override
