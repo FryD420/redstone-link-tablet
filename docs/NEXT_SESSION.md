@@ -3,7 +3,42 @@
 Project facts, build setup, gotchas, and the release process live in `CLAUDE.md`
 at the repo root (auto-loaded every Claude session).
 
-## ▶ START HERE next session (state as of 2026-08-21 — API v2 built on branch addon-api-v2, dev pass owed)
+## ▶ START HERE next session (state as of 2026-12-30 — 1.15.0 browser: Task 1 spike done, gate decision on S8 owed)
+
+- **What:** Link Tablet **1.15.0**, the Browser app + browser walls on
+  optional MCEF, plus the merged-wall cap raised to 16×9. Spec and plan
+  live in Joe's vault (`03 - Redstone Link Tablet Mod/Tablet browser -
+  design.md` and `2026-12-30 tablet browser plan.md`). ONE release.
+- **Where:** branch `tablet-browser` off `main` (8be7579), worktree
+  `DEV/signaltablet-mod-browser` next to this repo. Version already
+  bumped to 1.15.0; MCEF is a `compileOnly` dep (Modrinth id
+  `euXLgkSB`). Dev MCEF jar convention: `run/mods-off/`, moved into
+  `run/mods/` only for MCEF client sessions. First MCEF client run
+  downloads Chromium (~119 MB) into `build/mcef-libraries`.
+- **Task 1 spike results** (MCEF 2.1.6-1.21.1, Chromium 116, JCEF
+  a78e832; the throwaway spike class is deleted):
+
+| Check | Result |
+|---|---|
+| S1 texture bridge | PASS: MCEF's GL texture drawn through a no-delete `AbstractTexture` shows the page via `blit` AND a `RenderType.text` quad; forcing linear in `setFilter` keeps magnified text smooth |
+| S2 JS round trip | PASS: `executeJavaScript` + console message `linktablet:{"t":"Example Domain"}`, routed by browser identity |
+| S3 YouTube forms | embed FAIL, no-cookie embed FAIL (both sit paused at 0:00, no error shown); **watch page PASS** (4.3 s played after 6 s) → `YOUTUBE_FORM = WATCH` |
+| S4 in-page audio | PASS on the watch page and the Sintel WebM: MediaElementSource → Gain → StereoPanner works; gain 0 gives exact silence, pan −1/+1 empties the other channel (measured with analysers, nothing played aloud; Joe's ear check is still owed at the Stage 3 gate) → `panEnabled = true` |
+| S5 codecs | INFO: MP4/H.264 plays too (`canPlayType` "probably") |
+| S6 freeze snapshot | PASS: downloadTexture → half-size `DynamicTexture`, upright, colours correct (pixel probe red/green/blue/yellow/white), still drawn after the browser closed → `FREEZE_SNAPSHOT = true` |
+| S7 cursor safety | PASS: with a no-op cursor listener the mouse stays captured (0x34003) after `close()`; MCEF's default listener releases it (0x34001) — the close rule is real |
+| S8 popups | **FAIL as written:** our life-span handler is never called. JCEF's native `OnBeforePopup` cancels every popup for off-screen browsers before Java sees it (`native/life_span_handler.cpp` at a78e832). No desktop window ever appeared (script `window.open`, a clicked `window.open`, a clicked `target=_blank`) |
+| S9 server boot | PASS: `runServer` with MCEF in `run/mods-off` reaches `Done (`, boot grep 0 |
+
+- **Stopped at the Task 1 gate** for a decision on S8 (the builder's
+  brief: any failed spike check stops the build). The safety half of S8
+  holds by itself (MCEF browsers can never open desktop windows); what
+  can't work is the planned "handheld popups load in place" hook.
+- Also found: JCEF hands `doClose` to whoever holds the life-span slot
+  INSTEAD of the browser, so any handler claiming that slot must return
+  `browser.doClose()`.
+
+## Earlier START HERE (state as of 2026-08-21 — API v2 built on branch addon-api-v2, dev pass owed)
 
 - **Addon API v2 CODE COMPLETE, on branch `addon-api-v2`, NOT merged**:
   built in response to the first external addon starting up (see below).

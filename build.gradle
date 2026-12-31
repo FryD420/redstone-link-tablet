@@ -81,6 +81,14 @@ dependencies {
     runtimeOnly("mezz.jei:jei-1.21.1-neoforge:${jei_version}")
     compileOnly("dev.emi:emi-neoforge:${emi_version}:api")
     runtimeOnly("maven.modrinth:emi:${emi_version}+neoforge")
+
+    // Browser (1.15.0): MCEF 2.1.6-1.21.1 NeoForge (Modrinth version id
+    // euXLgkSB — the version NUMBER is shared with the Fabric build, so
+    // always pin the id). Optional and client-only: compile against it,
+    // never bundle it; only client/browser/mcef/ may name its types. Dev
+    // runs load it from run/mods (kept in run/mods-off between MCEF
+    // sessions, since runClient and runServer share run/).
+    compileOnly "maven.modrinth:mcef:euXLgkSB"
 }
 
 tasks.withType(JavaCompile).configureEach {
