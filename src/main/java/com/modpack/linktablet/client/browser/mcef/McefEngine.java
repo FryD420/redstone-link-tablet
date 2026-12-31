@@ -4,6 +4,7 @@ import com.cinemamod.mcef.MCEF;
 import com.cinemamod.mcef.MCEFBrowser;
 import com.cinemamod.mcef.MCEFClient;
 import com.modpack.linktablet.client.browser.BrowserEngine;
+import com.modpack.linktablet.client.browser.BrowserEngines;
 import com.modpack.linktablet.client.browser.BrowserStatus;
 import com.modpack.linktablet.client.browser.PageView;
 import org.cef.CefSettings;
@@ -78,28 +79,43 @@ public final class McefEngine implements BrowserEngine {
         MCEFClient client = MCEF.getClient();
         // EVERY frame's loads, not just the main frame's: a wall's iframes
         // (embedded players, cross-site ones included, and frames that load
-        // later) get the sound guard as they start
+        // later) get the sound guard as they start. Callbacks are MCEF
+        // calling US, outside GuardedEngine: a broken MCEF link here turns
+        // the browser off too instead of escaping into MCEF's message loop.
         client.addLoadHandler(new CefLoadHandlerAdapter() {
             @Override
             public void onLoadStart(CefBrowser browser, CefFrame frame, CefRequest.TransitionType transitionType) {
-                McefPageView view = views.get(browser);
-                if (view != null && frame != null) view.onFrameStarted(frame);
+                try {
+                    McefPageView view = views.get(browser);
+                    if (view != null && frame != null) view.onFrameStarted(frame);
+                } catch (LinkageError e) {
+                    BrowserEngines.broken(e);
+                }
             }
 
             @Override
             public void onLoadEnd(CefBrowser browser, CefFrame frame, int httpStatusCode) {
-                McefPageView view = views.get(browser);
-                if (view != null && frame != null) view.onFrameLoaded(frame);
+                try {
+                    McefPageView view = views.get(browser);
+                    if (view != null && frame != null) view.onFrameLoaded(frame);
+                } catch (LinkageError e) {
+                    BrowserEngines.broken(e);
+                }
             }
         });
         client.addDisplayHandler(new CefDisplayHandlerAdapter() {
             @Override
             public boolean onConsoleMessage(CefBrowser browser, CefSettings.LogSeverity level,
                                             String message, String source, int line) {
-                McefPageView view = views.get(browser);
-                if (view == null || message == null || !message.startsWith(CONSOLE_PREFIX)) return false;
-                view.onConsoleLine(message.substring(CONSOLE_PREFIX.length()));
-                return true;
+                try {
+                    McefPageView view = views.get(browser);
+                    if (view == null || message == null || !message.startsWith(CONSOLE_PREFIX)) return false;
+                    view.onConsoleLine(message.substring(CONSOLE_PREFIX.length()));
+                    return true;
+                } catch (LinkageError e) {
+                    BrowserEngines.broken(e);
+                    return false;
+                }
             }
         });
     }

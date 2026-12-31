@@ -15,7 +15,9 @@ import java.lang.invoke.MethodType;
  * MCEF or JCEF types, and it is loaded here BY NAME. Without MCEF, or on
  * any bind failure, the engine self-disables to a notice — the rest of
  * the tablet never notices. BIND RULE (1.10.2): an explicit
- * {@link MethodType}, never reflective enumeration.
+ * {@link MethodType}, never reflective enumeration. After binding, every
+ * call goes through {@link GuardedEngine}: MCEF links lazily, so a newer
+ * MCEF with a changed API turns the Browser off instead of crashing.
  */
 public final class BrowserEngines {
 
@@ -28,6 +30,11 @@ public final class BrowserEngines {
         return Holder.ENGINE;
     }
 
+    /** MCEF's callbacks into us report a broken link here (the engine turns itself off). */
+    public static void broken(LinkageError e) {
+        if (Holder.ENGINE instanceof GuardedEngine guarded) guarded.fail(e);
+    }
+
     private static final class Holder {
         static final BrowserEngine ENGINE = bind();
     }
@@ -37,7 +44,7 @@ public final class BrowserEngines {
         try {
             Class<?> cls = Class.forName(MCEF_ENGINE, true, BrowserEngines.class.getClassLoader());
             MethodHandle ctor = MethodHandles.lookup().findConstructor(cls, MethodType.methodType(void.class));
-            return (BrowserEngine) ctor.invoke();
+            return new GuardedEngine((BrowserEngine) ctor.invoke());
         } catch (Throwable t) {
             LOG.warn("MCEF present but the browser couldn't bind — Browser shows a notice", t);
             return fixed(BrowserStatus.FAILED);

@@ -417,7 +417,15 @@ apps→signals rename (2026-07-27) covered code, wire ids (registrar
   explicit MethodType — the 1.10.2 BIND RULE), self-disables to
   MISSING/FAILED notices on any Throwable, and is touched in client
   setup so its `MCEF.scheduleForInit` listener exists before MCEF
-  initializes (late listeners are dropped). MCEF's jar is inert on
+  initializes (late listeners are dropped). MCEF links LAZILY, so the
+  bound engine is wrapped in `GuardedEngine`: every engine and page
+  call (and MCEF's load/console callbacks, via `BrowserEngines.broken`)
+  turns a `LinkageError` into FAILED, pages go inert and `WallBrowsers`
+  closes them all. The mods.toml range `[2.1.6,)` stays OPEN on purpose:
+  NeoForge refuses to start when an optional mod is present but out of
+  range, so a cap would lock out anyone who updates MCEF. A new
+  `PageView` method must go through `GuardedEngine.Page` too (the
+  compiler enforces it). MCEF's jar is inert on
   servers but `ModList.isLoaded("mcef")` is true there — never a common
   signal; dedicated servers never load `client/browser/**`. JCEF hooks
   are single-slot and first-wins: we claim NONE. Never the audio hook

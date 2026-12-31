@@ -168,6 +168,12 @@ public final class WallBrowsers {
             if (!WALLS.isEmpty()) releaseAll();
             return;
         }
+        if (BrowserEngines.get().status() == BrowserStatus.FAILED) {
+            // the engine turned itself off (MCEF failed, or no longer
+            // matches this mod): close every wall browser it left behind
+            if (!WALLS.isEmpty()) releaseAll();
+            return;
+        }
         if (tick % LiveBudget.REEVALUATE_TICKS == 0) reevaluate(mc.level, mc.player.getEyePosition());
         follow(mc.level);
     }

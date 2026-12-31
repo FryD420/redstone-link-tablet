@@ -48,6 +48,10 @@ description = '''${mod_description}'''
 
 # Browser app + wall pages (1.15.0). Optional and client-only: without
 # MCEF the Browser shows a "Needs MCEF" notice; servers never need it.
+# Open-ended on purpose: NeoForge refuses to START when an optional mod is
+# present but outside its range, so a cap would lock out anyone who updates
+# MCEF. Instead every MCEF call is guarded (GuardedEngine): if a newer MCEF
+# changes its API, the Browser turns itself off and the rest keeps working.
 [[dependencies.${mod_id}]]
     modId = "mcef"
     type = "optional"
